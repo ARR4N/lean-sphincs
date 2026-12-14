@@ -24,7 +24,7 @@ The audit aims to answer, with evidence, the following questions.
 
 1. Is the signature scheme (its syntax, functionality, properties and limitations) a good fit for
    the intended use, transaction signing on Ethereum? The application must enforce a per-key limit
-   of 130,642 signing requests for standard users and 33,965,736 for automated users. Repeated requests
+   of 130,687 signing requests for standard users and 33,981,680 for automated users. Repeated requests
    and requests that return no signature count toward the limit.
 2. Is the security game in Lean a correct instantiation of strong unforgeability under chosen-message
    attacks (SUF-CMA)?
