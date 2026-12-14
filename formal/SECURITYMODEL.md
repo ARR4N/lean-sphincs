@@ -104,3 +104,9 @@ requests for the users of the other profile at no cost, and each of them costs t
 
 So it suffices to prove multi-user security for each profile separately, and a generic composition lemma, without
 complicating the underlying security proofs. This is a sketch: the composition lemma is not formalized yet.
+
+## BUFF properties not covered
+We define and prove strong unforgeability but none of the [BUFF properties](https://eprint.iacr.org/2020/1525).
+We do not make any claims about security of the scheme with respect to such properties. For instance, an attacker can
+use a collision search to break MBS (one of the BUFF properties) with effort significantly below `2^100`. Applications
+that need such properties must get them in another way, e.g., by applying the paper's BUFF transform.
