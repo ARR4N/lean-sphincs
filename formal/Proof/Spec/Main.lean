@@ -19,7 +19,7 @@ namespace leanSphincs.Spec
 
 open Model Rpm
 
-/-- The verifier accepts only a message of 36 bytes and a signature of `SIG` bytes. -/
+/-- The verifier accepts only a message of 40 bytes and a signature of `SIG` bytes. -/
 theorem verify_lengths (H : Hashes Id) (pk m sig : Bytes)
     (h : Id.run (Gen.verify H pk m sig) = true) : m.length = MSG_LEN ∧ sig.length = SIG := by
   unfold Gen.verify at h

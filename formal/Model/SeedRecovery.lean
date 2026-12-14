@@ -16,7 +16,7 @@ that mode.
 
 ## Motivation
 
-This notion shows that in a future in which we are not happy with 143 bits of security anymore,
+This notion shows that in a future in which we are not happy with 159 bits of security anymore,
 a proof-of-seed using a sufficiently secure non-interactive argument of knowledge would
 yield a higher security level. Concretely, the future proof-of-seed would prove an NP relation with
 `pk` as the statement and any valid `seed` that rederives `pk` as the witness. By knowledge
