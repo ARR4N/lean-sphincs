@@ -182,18 +182,17 @@ theorem stronglyUnforgeable_signMode_of_muRom (p : Profile) {maxUsers bits : ℕ
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 1 ≤ q →
       min 1 (ε n q + ((usersCalls p.params n q : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
+    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .sign, .verifier}
       bits := by
   intro n hn1 hn2 q hq adversary
   refine (le_min (prEvent_le_one _) ?_).trans (harith n hn1 hn2 q hq)
-  calc advantage (scheme p) [({.signTarget}, p.limit)] {.direct, .sign, .verifier} q adversary
+  calc advantage (scheme p) p.limit {.direct, .sign, .verifier} q adversary
       ≤ Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adversary)}[
           r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ q ∧
             r.counts .signTarget ≤ p.limit] :=
         prEvent_mono_of_support _ _ _ fun r _ hr ↦ by
-          obtain ⟨hw, hwork, hb⟩ := hr
-          have ht := hb _ List.mem_cons_self
-          simp only [QueryCounts.work, Finset.sum_singleton] at ht hwork
+          obtain ⟨hw, hwork, ht⟩ := hr
+          simp only [QueryCounts.work] at hwork
           rw [sum_signMode] at hwork
           exact ⟨hw, by omega, by omega, ht⟩
     _ ≤ Pr{let b ← runWithRandomPermutation (plainUsersGame (scheme p) n p.limit
@@ -218,7 +217,7 @@ theorem stronglyUnforgeable_signMode_of_muRom_accept (p : Profile) {maxUsers bit
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 920 ≤ q →
       min 1 (ε n (q - 920) + ((usersCalls p.params n (q - 920) : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers [({.signTarget}, p.limit)] {.direct, .sign, .verifier}
+    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .sign, .verifier}
       bits := by
   intro n hn1 hn2 q _ adversary
   have hV : AcceptCost (scheme p) 920 := fun σ pk m sig ↦ verify_accept_calls p σ pk m sig
@@ -230,9 +229,8 @@ theorem stronglyUnforgeable_signMode_of_muRom_accept (p : Profile) {maxUsers bit
         (prEvent_forgeryGame_le_plain (scheme p) adversary (q - 920) (q - 920) p.limit σ))
       (plainUsersGame_spec_le p n (q - 920) (ε n) (hrom n hn1 hn2) adversary)
     have := le_verifier_of_users_win hV σ adversary r hr hw.1
-    obtain ⟨hwon, hs, hb⟩ := hw
-    have ht := hb _ List.mem_cons_self
-    simp only [QueryCounts.work, Finset.sum_singleton] at ht hs
+    obtain ⟨hwon, hs, ht⟩ := hw
+    simp only [QueryCounts.work] at hs
     rw [sum_signMode] at hs
     exact ⟨hwon, by omega, by omega, ht⟩
   · refine le_trans (prEvent_runWithRandomPermutation_le _ (forgeryGame (scheme p) adversary) _

@@ -122,7 +122,4 @@ theorem correct_of_rpm (p : Profile) {failure : ℕ → ℝ≥0∞}
         verify_bridge p (hashesOf σ) (@keccakOf p.params σ) (@shakeOf p.params σ) (hashesAgree_of p σ)]
       exact hv
 
-/-- A placeholder secret key, for reductions that must fill a slot whose key they do not know. -/
-instance : Inhabited SecretKey := ⟨⟨[], [], [], [], 0, [], []⟩⟩
-
 end leanSphincs.Spec

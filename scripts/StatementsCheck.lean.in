@@ -10,7 +10,7 @@ one written here. `#check` and `#print` do not show instance arguments (the key)
 
 /--
 info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) 1 @LIMIT_STANDARD@
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} @BITS@
 -/
 #guard_msgs (whitespace := lax) in
@@ -18,48 +18,22 @@ info: leanSphincs.unforgeabilityStandardUsers : leanSphincs.Model.StronglyUnforg
 
 /--
 info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnforgeable
-  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
+  (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) 1 @LIMIT_AUTOMATED@
   {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.verifier} @BITS@
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.unforgeabilityAutomatedUsers
 
 /--
-info: leanSphincs.multiUserUnforgeabilityStandardUsers : ∀ (k : ℕ),
-  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
-    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
-      leanSphincs.Model.QueryKind.verifier}
-    (@BITS@ - k)
--/
-#guard_msgs (whitespace := lax) in
-#check @leanSphincs.multiUserUnforgeabilityStandardUsers
-
-/--
-info: leanSphincs.multiUserUnforgeabilityAutomatedUsers : ∀ (k : ℕ),
-  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ k)
-    [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
-    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.keygen, leanSphincs.Model.QueryKind.signer,
-      leanSphincs.Model.QueryKind.verifier}
-    (@BITS@ - k)
--/
-#guard_msgs (whitespace := lax) in
-#check @leanSphincs.multiUserUnforgeabilityAutomatedUsers
-
-/--
 info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.StronglyUnforgeable
-    (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
+    (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 10) @LIMIT_STANDARD@
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 154 ∧
-  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
+  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 20) @LIMIT_STANDARD@
       {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 148 ∧
-    leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
+    leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 30) @LIMIT_STANDARD@
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
         144 ∧
-      leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_STANDARD@)]
+      leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40) @LIMIT_STANDARD@
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 140
 -/
 #guard_msgs (whitespace := lax) in
@@ -67,18 +41,14 @@ info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.St
 
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedSignMode : leanSphincs.Model.StronglyUnforgeable
-    (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 10)
-    [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
+    (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 10) @LIMIT_AUTOMATED@
     {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 155 ∧
-  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 20)
-      [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
+  leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 20) @LIMIT_AUTOMATED@
       {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 151 ∧
-    leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 30)
-        [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
+    leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 30) @LIMIT_AUTOMATED@
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
         147 ∧
-      leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40)
-        [({leanSphincs.Model.QueryKind.signTarget}, @LIMIT_AUTOMATED@)]
+      leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40) @LIMIT_AUTOMATED@
         {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 144
 -/
 #guard_msgs (whitespace := lax) in
@@ -494,7 +464,7 @@ fun kind n => Pi.single kind n
 
 /--
 info: def leanSphincs.Model.QueryCounts.work : leanSphincs.Model.QueryCounts → Finset leanSphincs.Model.QueryKind → ℕ :=
-fun counts mode => ∑ kind ∈ mode, counts kind
+fun counts countingMode => ∑ kind ∈ countingMode, counts kind
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.QueryCounts.work
@@ -607,16 +577,16 @@ info: def leanSphincs.Model.advantage : {Seed PublicKey SecretKey Message Signat
     [DecidableEq Signature] →
       {numUsers : ℕ} →
         leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
-          List (Finset leanSphincs.Model.QueryKind × ℕ) →
+          ℕ →
             Finset leanSphincs.Model.QueryKind →
               ℕ → leanSphincs.Model.Adversary numUsers PublicKey Message Signature → ENNReal :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme bounds
-    mode q adversary =>
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] {numUsers} scheme
+    maxSignings countingMode q adversary =>
   Pr{let result ←
         leanSphincs.Model.runWithRandomPermutation
             (leanSphincs.Model.forgeryGame scheme
               adversary)}[result.won = true ∧
-      result.counts.work mode ≤ q ∧ ∀ bound ∈ bounds, result.counts.work bound.1 ≤ bound.2]
+      result.counts.work countingMode ≤ q ∧ result.counts leanSphincs.Model.QueryKind.signTarget ≤ maxSignings]
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.advantage
@@ -626,16 +596,16 @@ info: def leanSphincs.Model.StronglyUnforgeable : {Seed PublicKey SecretKey Mess
   [DecidableEq Message] →
     [DecidableEq Signature] →
       leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
-        ℕ → List (Finset leanSphincs.Model.QueryKind × ℕ) → Finset leanSphincs.Model.QueryKind → ℕ → Prop :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme maxUsers bounds
-    mode securityBits =>
+        ℕ → ℕ → Finset leanSphincs.Model.QueryKind → ℕ → Prop :=
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [DecidableEq Signature] scheme maxUsers
+    maxSignings countingMode securityBits =>
   ∀ (numUsers : ℕ),
     1 ≤ numUsers →
       numUsers ≤ maxUsers →
         ∀ (q : ℕ),
           1 ≤ q →
             ∀ (adversary : leanSphincs.Model.Adversary numUsers PublicKey Message Signature),
-              leanSphincs.Model.advantage scheme bounds mode q adversary ≤ ↑q * 2⁻¹ ^ securityBits
+              leanSphincs.Model.advantage scheme maxSignings countingMode q adversary ≤ ↑q * 2⁻¹ ^ securityBits
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.StronglyUnforgeable
@@ -684,10 +654,10 @@ info: def leanSphincs.Model.seedRecoveryAdvantage : {Seed PublicKey SecretKey Me
     leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
       Finset leanSphincs.Model.QueryKind →
         ℕ → leanSphincs.Model.SeedAdversary Seed PublicKey Message Signature → ENNReal :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq PublicKey] scheme mode q adversary =>
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq PublicKey] scheme countingMode q adversary =>
   Pr{let result ←
         leanSphincs.Model.runWithRandomPermutation
-            (leanSphincs.Model.seedRecoveryGame scheme adversary)}[result.1 = true ∧ result.2.work mode ≤ q]
+            (leanSphincs.Model.seedRecoveryGame scheme adversary)}[result.1 = true ∧ result.2.work countingMode ≤ q]
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.seedRecoveryAdvantage
@@ -697,11 +667,11 @@ info: def leanSphincs.Model.SeedRecoveryResistant : {Seed PublicKey SecretKey Me
   [DecidableEq PublicKey] →
     leanSphincs.Model.SignatureScheme Seed PublicKey SecretKey Message Signature →
       Finset leanSphincs.Model.QueryKind → ℕ → Prop :=
-fun {Seed PublicKey SecretKey Message Signature} [DecidableEq PublicKey] scheme mode securityBits =>
+fun {Seed PublicKey SecretKey Message Signature} [DecidableEq PublicKey] scheme countingMode securityBits =>
   ∀ (q : ℕ),
     1 ≤ q →
       ∀ (adversary : leanSphincs.Model.SeedAdversary Seed PublicKey Message Signature),
-        leanSphincs.Model.seedRecoveryAdvantage scheme mode q adversary ≤ ↑q * 2⁻¹ ^ securityBits
+        leanSphincs.Model.seedRecoveryAdvantage scheme countingMode q adversary ≤ ↑q * 2⁻¹ ^ securityBits
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.SeedRecoveryResistant

@@ -17,11 +17,9 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 
 - `unforgeabilityStandardUsers` and `unforgeabilityAutomatedUsers` (`Statements/Security.lean`): proof of strong unforgeability (SUF-CMA) in the random
   permutation model, at 159 bits, for one user. See [`SECURITYMODEL.md`](SECURITYMODEL.md) for nuances on the bit-security notion.
-- `multiUserUnforgeabilityStandardUsers` and `multiUserUnforgeabilityAutomatedUsers` (`Statements/Security.lean`):
-  strong unforgeability for up to `2^k` users, at `159 − k` bits (see [`SECURITYMODEL.md`](SECURITYMODEL.md)).
 - `multiUserUnforgeabilityStandardSignMode` and `multiUserUnforgeabilityAutomatedSignMode` (`Statements/Security.lean`):
-  strong unforgeability for up to `2^10`, `2^20`, `2^30` and `2^40` users, at 140 to 155 bits by a tight proof (see
-  [`SECURITYMODEL.md`](SECURITYMODEL.md)).
+  strong unforgeability for the multi-user setting: for up to `2^10`, `2^20`, `2^30` and `2^40` users (see
+  [`SECURITYMODEL.md`](SECURITYMODEL.md) for more details).
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 
