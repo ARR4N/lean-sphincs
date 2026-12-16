@@ -85,8 +85,8 @@ noncomputable def seedRecoveryAdvantage [DecidableEq PublicKey]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (countingMode : Finset QueryKind) (q : ℕ)
     (adversary : SeedAdversary Seed PublicKey Message Signature) : ℝ≥0∞ :=
-  Pr{let result ← runWithRandomPermutation (seedRecoveryGame scheme adversary)}[
-    result.1 = true ∧ result.2.work countingMode ≤ q]
+  Pr{let ⟨recovered, counts⟩ ← runWithRandomPermutation (seedRecoveryGame scheme adversary)}[
+    recovered = true ∧ counts.work countingMode ≤ q]
 
 /-- `securityBits` bits of seed-recovery resistance under chosen-message attacks in the counting
 mode `countingMode`, with no limit on signing requests: for every adversary and every `q ≥ 1`, the

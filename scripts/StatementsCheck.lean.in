@@ -417,9 +417,10 @@ fun {Seed PublicKey SecretKey Message Signature} scheme failure =>
   ∀ (q : ℕ),
     1 ≤ q →
       ∀ (adversary : OracleComp leanSphincs.Model.RandomPermutationOracles (Seed × Message)),
-        Pr{let result ←
+        Pr{let z ←
                 leanSphincs.Model.runWithRandomPermutation
-                    (leanSphincs.Model.correctnessGame scheme adversary)}[result.1 = false ∧ result.2 ≤ q] ≤
+                    (leanSphincs.Model.correctnessGame scheme adversary)}[match z with
+            | (accepted, adversaryCalls) => accepted = false ∧ adversaryCalls ≤ q] ≤
           failure q
 -/
 #guard_msgs (whitespace := lax) in
@@ -648,9 +649,9 @@ info: def leanSphincs.Model.seedRecoveryAdvantage : {Seed PublicKey SecretKey Me
       Finset leanSphincs.Model.QueryKind →
         ℕ → leanSphincs.Model.SeedAdversary Seed PublicKey Message Signature → ENNReal :=
 fun {Seed PublicKey SecretKey Message Signature} [DecidableEq PublicKey] scheme countingMode q adversary =>
-  Pr{let result ←
-        leanSphincs.Model.runWithRandomPermutation
-            (leanSphincs.Model.seedRecoveryGame scheme adversary)}[result.1 = true ∧ result.2.work countingMode ≤ q]
+  Pr{let z ←
+        leanSphincs.Model.runWithRandomPermutation (leanSphincs.Model.seedRecoveryGame scheme adversary)}[match z with
+    | (recovered, counts) => recovered = true ∧ counts.work countingMode ≤ q]
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.seedRecoveryAdvantage
@@ -742,10 +743,11 @@ fun {Seed PublicKey SecretKey Message Signature} scheme maxSignings calls failur
     (adversary :
       PublicKey →
         OracleComp (leanSphincs.Model.RandomPermutationOracles + OracleSpec.ofFn fun x => Option Signature) Message),
-    Pr{let out ←
+    Pr{let z ←
             leanSphincs.Model.runWithRandomPermutation
-                (leanSphincs.Model.signingCostGame scheme
-                  adversary)}[(out.1 = none ∨ calls < out.2.1) ∧ out.2.2.1 ≤ q ∧ out.2.2.2 ≤ maxSignings] ≤
+                (leanSphincs.Model.signingCostGame scheme adversary)}[match z with
+        | (answer, signerCalls, adversaryCalls, requests) =>
+          (answer = none ∨ calls < signerCalls) ∧ adversaryCalls ≤ q ∧ requests ≤ maxSignings] ≤
       failure q
 -/
 #guard_msgs (whitespace := lax) in
@@ -758,16 +760,18 @@ info: structure leanSphincs.Model.CostsAtMost {Seed PublicKey SecretKey Message 
 number of parameters: 8
 fields:
   leanSphincs.Model.CostsAtMost.keygen : ∀ (seed : Seed),
-      Pr{let out ←
+      Pr{let z ←
               leanSphincs.Model.runWithRandomPermutation
                   (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
-                    (scheme.generateKeys seed))}[keygenCalls < out.2] =
+                    (scheme.generateKeys seed))}[match z with
+          | (_keys, calls) => keygenCalls < calls] =
         0
   leanSphincs.Model.CostsAtMost.verify : ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
-      Pr{let out ←
+      Pr{let z ←
               leanSphincs.Model.runWithRandomPermutation
                   (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
-                    (scheme.verify publicKey message signature))}[verifyCalls < out.2] =
+                    (scheme.verify publicKey message signature))}[match z with
+          | (_accepted, calls) => verifyCalls < calls] =
         0
 constructor:
   leanSphincs.Model.CostsAtMost.mk {Seed PublicKey SecretKey Message Signature : Type}
@@ -775,17 +779,19 @@ constructor:
     {keygenCalls verifyCalls : ℕ}
     (keygen :
       ∀ (seed : Seed),
-        Pr{let out ←
+        Pr{let z ←
                 leanSphincs.Model.runWithRandomPermutation
                     (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
-                      (scheme.generateKeys seed))}[keygenCalls < out.2] =
+                      (scheme.generateKeys seed))}[match z with
+            | (_keys, calls) => keygenCalls < calls] =
           0)
     (verify :
       ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
-        Pr{let out ←
+        Pr{let z ←
                 leanSphincs.Model.runWithRandomPermutation
                     (leanSphincs.Model.withQueryCost leanSphincs.Model.permutationCallCost
-                      (scheme.verify publicKey message signature))}[verifyCalls < out.2] =
+                      (scheme.verify publicKey message signature))}[match z with
+            | (_accepted, calls) => verifyCalls < calls] =
           0) :
     leanSphincs.Model.CostsAtMost scheme keygenCalls verifyCalls
 -/

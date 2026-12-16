@@ -51,8 +51,8 @@ are not part of the event whose probability is bounded. -/
 def Correct (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (failure : ℕ → ℝ≥0∞) : Prop :=
   ∀ q : ℕ, 1 ≤ q → ∀ adversary : OracleComp RandomPermutationOracles (Seed × Message),
-    Pr{let result ← runWithRandomPermutation (correctnessGame scheme adversary)}[
-      result.1 = false ∧ result.2 ≤ q] ≤ failure q
+    Pr{let ⟨accepted, adversaryCalls⟩ ← runWithRandomPermutation (correctnessGame scheme adversary)}[
+      accepted = false ∧ adversaryCalls ≤ q] ≤ failure q
 
 end leanSphincs.Model
 

@@ -45,12 +45,12 @@ structure CostsAtMost
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (keygenCalls verifyCalls : ℕ) : Prop where
   keygen : ∀ seed : Seed,
-    Pr{let out ← runWithRandomPermutation
-        (withQueryCost permutationCallCost (scheme.generateKeys seed))}[keygenCalls < out.2] = 0
+    Pr{let ⟨_keys, calls⟩ ← runWithRandomPermutation
+        (withQueryCost permutationCallCost (scheme.generateKeys seed))}[keygenCalls < calls] = 0
   verify : ∀ (publicKey : PublicKey) (message : Message) (signature : Signature),
-    Pr{let out ← runWithRandomPermutation
+    Pr{let ⟨_accepted, calls⟩ ← runWithRandomPermutation
         (withQueryCost permutationCallCost (scheme.verify publicKey message signature))}[
-      verifyCalls < out.2] = 0
+      verifyCalls < calls] = 0
 
 /-- The adversary's own calls of `π` and `π⁻¹`, one each; coins and signing requests cost nothing here. -/
 def ownCalls : RandomPermutationOracles.Domain ⊕ Message → ℕ
@@ -92,8 +92,10 @@ def SignsWithin
     (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=
   ∀ q : ℕ, ∀ adversary : PublicKey →
       OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) Message,
-    Pr{let out ← runWithRandomPermutation (signingCostGame scheme adversary)}[
-      (out.1 = none ∨ calls < out.2.1) ∧ out.2.2.1 ≤ q ∧ out.2.2.2 ≤ maxSignings] ≤ failure q
+    Pr{let ⟨answer, signerCalls, adversaryCalls, requests⟩ ←
+        runWithRandomPermutation (signingCostGame scheme adversary)}[
+      (answer = none ∨ calls < signerCalls) ∧ adversaryCalls ≤ q ∧ requests ≤ maxSignings] ≤
+        failure q
 
 end leanSphincs.Model
 
