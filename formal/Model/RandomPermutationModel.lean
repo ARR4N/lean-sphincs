@@ -17,6 +17,13 @@ queries and the adversary also inverts (`π⁻¹`). This file has the lazily sam
 oracles of the model, the run of a computation in it, its cost in calls of `π` and `π⁻¹`, and the
 eagerly sampled counterpart (`uniformPermutation`, `permutationImpl`) proved equivalent in
 `Statements/RandomPermutationModel.lean`.
+
+## External dependencies
+
+This module depends on:
+- **VCVio**: `OracleSpec`, `OracleComp`, `ProbComp`, `unifSpec`, `QueryImpl`, `simulateQ`,
+  `OracleComp.IsQueryBound`, `SampleableType` and the uniform draw `$ᵗ` (`uniformSample`).
+- **Mathlib**: `Equiv.Perm`, `Fintype`.
 -/
 
 @[expose] public section

@@ -9,6 +9,13 @@ A scheme is correct in the random permutation model when no adversary finds a se
 for which signing fails under the keys of that seed: the signer returns no signature, or the verifier
 rejects the signature it returns. The adversary chooses the seed and the message after its calls of
 `π` and `π⁻¹`.
+
+## External dependencies
+
+Besides the definitions of `Model/`, this module depends on:
+- **VCVio**: `OracleComp` and its output distribution.
+- **PolyFun** (through VCVio): the probability of an event, `Pr{…}[…]` (`prEvent`).
+- **Mathlib**: `ENNReal`.
 -/
 
 @[expose] public section

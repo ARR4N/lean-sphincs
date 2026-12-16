@@ -28,6 +28,14 @@ of proof-of-seed implementation.
 
 Compared to SUF-CMA (`Model/SufCma.lean`), which guarantees unforgeability only up to a fixed signing limit
 (a bound on `QueryKind.signTarget`), seed-recovery resistance also holds even without a fixed signing cap.
+
+## External dependencies
+
+Besides the definitions of `Model/`, this module depends on:
+- **VCVio**: `OracleComp`, `ProbComp`, `simulateQ`, `OracleSpec.QueryLog`, and the output
+  distribution of an `OracleComp`.
+- **PolyFun** (through VCVio): the probability of an event, `Pr{…}[…]` (`prEvent`).
+- **Mathlib**: `ENNReal`, `Finset`.
 -/
 
 @[expose] public section

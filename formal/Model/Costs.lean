@@ -9,6 +9,14 @@ The work of the honest parties, in calls of `π`. The worst case of key generati
 verification, with probability one over the random permutation (`CostsAtMost`). A signature within a
 number of calls, for a message chosen by an adversary that sees the public key and earlier
 signatures, except with a small probability (`SignsWithin`).
+
+## External dependencies
+
+Besides the definitions of `Model/`, this module depends on:
+- **VCVio**: `OracleComp`, `OracleComp.construct`, `ProbComp`, `QueryImpl`, `QueryImpl.ofLift`,
+  `simulateQ`, and the output distribution of an `OracleComp`.
+- **PolyFun** (through VCVio): the probability of an event, `Pr{…}[…]` (`prEvent`).
+- **Mathlib**: `ENNReal`.
 -/
 
 @[expose] public section
