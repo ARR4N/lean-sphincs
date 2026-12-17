@@ -38,9 +38,19 @@ and self-contained:
   is meant in a broad sense and covers:
   - the syntax: what a signature scheme is (`Model.SignatureScheme`);
   - correctness;
-  - unforgeability: the idealized primitives and how an adversary accesses them, the games, the
-    winning conditions, what is counted, and the security predicates;
+  - unforgeability;
   - the costs of the honest parties, since they enter the bit-security levels.
+
+  For correctness and unforgeability, this includes the games, the winning conditions, what is
+  counted, and the predicates.
+
+  The theorems we are after are statements in an idealized model such as the random permutation
+  model (RPM), and the notions have to be formalized so that such theorems can be stated. For
+  this, everything is defined relative to an oracle `π` and its inverse `π⁻¹`: the algorithms of a
+  scheme and the games are computations that may call `π` and `π⁻¹`, and an advantage or a
+  predicate fixes how they are answered, for instance by a random permutation and its inverse.
+  This relativized formulation is part of the model, together with how the oracles are answered
+  and how an adversary accesses them, so all of it belongs in `Model/`. §2 says more on this.
 
   Up to explicit external dependencies (currently VCVio and Mathlib), `Model/` is the single
   source of truth for these definitions: no other folder of this repository defines a part of the
@@ -63,7 +73,7 @@ The leanSPHINCS scheme is meant to use Keccak-256 and SHAKE256 as its hash funct
 security analysis in the random permutation model (RPM), this is formally modeled by describing
 `Spec.scheme` (`Scheme/Spec.lean`) relative to a permutation `π` of the Keccak state, and making
 the construction of Keccak-256 and SHAKE256 from `π` part of the scheme. With `π` set to Keccak-f
-this is the scheme that is deployed; a security notion decides how `π` is answered in its game.
+this is the scheme that is deployed; a security notion decides how `π` is chosen.
 
 `Spec.scheme` is a `Model.SignatureScheme`, for either profile (`standard` or `automated`). Its
 only randomness is the seed from which a key is generated.
@@ -72,6 +82,17 @@ A security notion and each theorem about it should be explicit about the model i
 random permutation model (RPM), where `π` is a random permutation, or the random oracle model
 (ROM), where Keccak-256 and SHAKE256 themselves are random oracles; likewise for their quantum
 counterparts (QRPM, QROM).
+
+Because the theorems are meant to hold in the RPM, the probability in a notion has to be taken
+over the choice of `π` together with all other randomness, for an adversary that is fixed
+before `π` is chosen. This is why the choice of `π` should be made inside the advantage or the
+predicate, while the games are written relative to `π`. A predicate for a single `π` would
+quantify over adversaries that may depend on `π`, and the theorem in the RPM could not be
+stated from it.
+
+A reader should be able to tell from a definition which model it is in. The docstring of an
+advantage or a predicate, and of each headline theorem about it, should therefore name the
+model, even if the module docstring already does.
 
 Note: there are currently no headline statements in the (Q)ROM; random oracles appear only as
 helpers inside proofs. An adversary in the (Q)RPM is strictly more powerful than one in the
@@ -99,7 +120,7 @@ A new notion should, if applicable, make clear where it stands on each of these 
 | The scheme in the game | The game takes a `Model.SignatureScheme` and runs key generation, signing and verification itself, against the same `π` as the adversary. | How the scheme and the honest algorithms enter the game. |
 | The idealized primitive | `π` is sampled lazily; this is proved equivalent to sampling a uniformly random permutation up front (`Statements/RandomPermutationModel.lean`). | How the primitive is sampled and accessed. |
 | Freshness | A forgery is fresh if the signing oracle never answered this message for this user with this signature. | What counts as a fresh forgery. |
-| What is counted | The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`), in calls of the permutation, including the calls made by the honest parties. | What is counted, and in which unit. |
+| What is counted | The game does not restrict the adversary. It counts the work of each run by kind (`QueryKind`), in calls of the permutation, including the calls made by the honest parties. The adversary's own computation is not counted. | What is counted, and in which unit. |
 | What is charged | A counting mode selects which kinds are charged to the adversary's budget `q`. | Which of the counted work is charged to the adversary, in particular the work of the honest parties. |
 | Signing limits | `maxSignings` limits only the signing requests for the user of the forgery. | Which signing requests are limited. |
 | Budgets | The work budget `q` and `maxSignings` are both part of the winning event. | Whether budgets are part of the event. |
