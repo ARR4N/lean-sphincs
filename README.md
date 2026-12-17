@@ -46,7 +46,7 @@ with typed Solidity wrappers in [evm/src/](evm/src/) and Foundry tests in [evm/t
 ```sh
 (cd evm && make test)                            # check Geas assembly/bytecode and run Foundry tests
 (cd formal && lake exe cache get && lake build)  # Lean 4 proofs, axioms, and statement checks
-python3 scripts/check.py                         # bytecode, wrapper, and formal/BUILT
+python3 scripts/check.py                         # bytecode, wrapper, and formal/StatementsCheck.lean
 ```
 
 ## License
