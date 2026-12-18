@@ -161,4 +161,4 @@ jobs:
 
       - name: lake build
         working-directory: formal
-        run: lake build
+        run: lake build && lake build Challenge
