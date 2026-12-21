@@ -7,9 +7,9 @@ public import Model.SignatureScheme
 
 The work of the honest parties, in calls of `π`. The worst case of key generation and of one
 verification, with probability one over the random permutation (`CostsAtMost`). A signature within a
-number of calls, for a message chosen by an adversary that sees the public key and earlier
-signatures, except with a small probability (`SignsWithin`); the game counts the adversary's calls
-and signing requests, and the bound is on runs within the budgets.
+number of calls in the random permutation model, for a message chosen by an adversary that sees the
+public key and earlier signatures, except with a small probability (`SignsWithin`); the game counts
+the adversary's calls and signing requests, and the bound is on runs within the budgets.
 
 ## External dependencies
 
@@ -38,9 +38,10 @@ noncomputable def withQueryCost {ι : Type} {spec : OracleSpec.{0, 0} ι} {α : 
 
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
-/-- The fixed costs of the honest parties: with probability one over the random permutation, key
-generation from any seed makes at most `keygenCalls` calls of `π`, and a verification of any message
-and signature at most `verifyCalls`. -/
+/-- The fixed costs of the honest parties in the random permutation model (RPM): with probability
+one over the choice of a uniformly random `π`, key generation from any seed makes at most
+`keygenCalls` calls of `π`, and a verification of any message and signature at most
+`verifyCalls`. -/
 structure CostsAtMost
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (keygenCalls verifyCalls : ℕ) : Prop where
@@ -82,12 +83,14 @@ noncomputable def signingCostGame
   let (answer, calls) ← withQueryCost permutationCallCost (scheme.sign secretKey message)
   return (answer, calls, adversaryCalls, requests)
 
-/-- Signing within `calls` calls of `π`, for a message an adversary chooses: for every adversary and
-every `q`, the probability that the signer of the adversary's message returns no signature or makes
-more than `calls` calls of `π`, with at most `q` calls of `π` and `π⁻¹` and at most `maxSignings`
-signing requests by the adversary, is at most `failure q`, the key coming from a sampled seed
-(`signingCostGame`). The adversary may exceed either budget in some runs, but those runs are not part
-of the event whose probability is bounded. -/
+/-- Signing within `calls` calls of `π` in the random permutation model (RPM), for a message an
+adversary chooses: for every adversary and every `q`, the probability that the signer of the
+adversary's message returns no signature or makes more than `calls` calls of `π`, with at most `q`
+calls of `π` and `π⁻¹` and at most `maxSignings` signing requests by the adversary, is at most
+`failure q`, the key coming from a sampled seed (`signingCostGame`). The probability is over the
+seed, the adversary's coins and the choice of a uniformly random `π`; the adversary's own
+computation is not bounded. The adversary may exceed either budget in some runs, but those runs are
+not part of the event whose probability is bounded. -/
 def SignsWithin
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxSignings calls : ℕ) (failure : ℕ → ℝ≥0∞) : Prop :=

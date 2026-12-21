@@ -20,7 +20,8 @@ namespace leanSphincs.SeedGame
 variable [Params]
 
 open Security Det Stop HiddenCost GraphView Reduce SeedModel Graph Assembly Eager Concrete
-  Completeness _root_.leanSphincs.SeedGame.Tree Resample Collision Short Wald Transfer
+  Completeness _root_.leanSphincs.SeedGame.Tree Resample Collision Short Wald
+  _root_.leanSphincs.SeedGame.Transfer
 
 attribute [local instance] Classical.propDecidable
 

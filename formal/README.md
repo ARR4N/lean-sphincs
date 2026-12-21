@@ -38,8 +38,9 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 
 ## Security model
 
-The security game (with several users), the definition of bits of security, the multi-user theorems and users of
-both profiles are explained in [`SECURITYMODEL.md`](SECURITYMODEL.md).
+The security game (with several users), what it means that the notions are stated in the random permutation model,
+the definition of bits of security, the multi-user theorems and users of both profiles are explained in
+[`SECURITYMODEL.md`](SECURITYMODEL.md).
 
 [`MODELING.md`](MODELING.md) has the guidelines for defining and stating security notions; contributors, human or
 agent, should read it before changing `Model/`, `Scheme/` or `Statements/`.

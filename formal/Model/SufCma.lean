@@ -143,9 +143,10 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
       QueryCounts.single .signTarget (log.countP fun entry ↦ entry.1.1 = user) +
       QueryCounts.single .verifier verifierCalls }
 
-/-- The probability that the adversary wins the game with work at most `q` in the counting mode
-`countingMode` and with at most `maxSignings` signing requests for the user of the forgery, over the
-seeds, the adversary's coins and the random permutation. -/
+/-- The advantage in the random permutation model (RPM): the probability that the adversary wins the
+game with work at most `q` in the counting mode `countingMode` and with at most `maxSignings`
+signing requests for the user of the forgery. The probability is over the seeds, the adversary's
+coins and the choice of a uniformly random `π`, which the adversary does not know in advance. -/
 noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUsers : ℕ}
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxSignings : ℕ) (countingMode : Finset QueryKind) (q : ℕ)
@@ -154,13 +155,18 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUs
     result.won = true ∧ result.counts.work countingMode ≤ q ∧
       result.counts .signTarget ≤ maxSignings]
 
-/-- `securityBits` bits of SUF-CMA security for up to `maxUsers` users, up to `maxSignings`
-signatures of the user of the forgery, in the counting mode `countingMode`: for every number of
-users from 1 to `maxUsers`, every adversary and every `q ≥ 1`, the probability that the adversary
-wins with work at most `q` in `countingMode` and with at most `maxSignings` signing requests for the
-user of the forgery is at most `q · 2^-securityBits`. `maxSignings` does not limit the signing
-requests for the other users. Work of a kind outside `countingMode` is not charged to `q`. With
-`maxUsers = 0` there is no number of users to bound, and every scheme satisfies the definition. -/
+/-- `securityBits` bits of SUF-CMA security in the random permutation model (RPM) for up to
+`maxUsers` users, up to `maxSignings` signatures of the user of the forgery, in the counting mode
+`countingMode`: for every number of users from 1 to `maxUsers`, every adversary and every `q ≥ 1`,
+the probability that the adversary wins with work at most `q` in `countingMode` and with at most
+`maxSignings` signing requests for the user of the forgery is at most `q · 2^-securityBits`.
+`maxSignings` does not limit the signing requests for the other users. Work of a kind outside
+`countingMode` is not charged to `q`. With `maxUsers = 0` there is no number of users to bound, and
+every scheme satisfies the definition.
+
+This is the notion in the RPM, not SUF-CMA for a fixed `π`: the probability is also over the choice
+of a uniformly random `π` (`advantage`), and the adversary's work is measured in what the game
+counts, so its own computation is not bounded. -/
 def StronglyUnforgeable [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (maxUsers : ℕ) (maxSignings : ℕ) (countingMode : Finset QueryKind)

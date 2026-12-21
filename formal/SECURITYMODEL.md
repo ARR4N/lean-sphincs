@@ -19,7 +19,38 @@ forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all users.
 `signTarget` counts every signing request for the user of the forgery, including repeated requests and requests
 that return no signature. It does not count distinct messages or returned signatures. The reference signer and
 verifier do not enforce the signing limits. The theorems are for a classical adversary in the random permutation
-model: they give no bound for a quantum adversary or for Keccak-f[1600] itself.
+model: they give no bound for a quantum adversary or for Keccak-f[1600] itself. The next section says what this
+means.
+
+## Notions in the random permutation model
+
+Every notion of `Model/` is a notion in the random permutation model (RPM): strong unforgeability, and also
+correctness, seed-recovery resistance and the costs of the honest parties. The algorithms of a scheme and the games
+are written relative to a permutation `π` of the Keccak state, and each advantage or predicate runs its game with a
+uniformly random `π` (`runWithRandomPermutation`). All parties use the same `π`, and the adversary can call `π` and
+`π⁻¹`. This means:
+
+- **`π` is random, and chosen as part of the game.** A probability is over the choice of `π` together with the seeds
+  and the adversary's coins, for an adversary that is fixed before `π` is chosen. An adversary cannot depend on `π`
+  other than through its calls.
+- **Work is counted in calls.** The games count calls of `π` and `π⁻¹`, and signing requests where there are any. The
+  adversary's own computation is not counted and not bounded.
+- **Nothing is said about Keccak-f[1600] itself.** A theorem in the RPM bounds attacks that use the permutation only
+  through calls. It gives no bound for an attack that uses the structure of Keccak-f.
+
+How a notion relates to one without an idealized primitive differs between the notions:
+
+- **Strong unforgeability and seed-recovery resistance.** SUF-CMA has a standard meaning for a fixed hash function,
+  with the adversary's running time as its work. `StronglyUnforgeable` is not that notion but its counterpart in the
+  RPM, with a random `π` and the work in calls. The same holds for `SeedRecoveryResistant`.
+- **Correctness.** In the correctness game (`Model/Correctness.lean`) the adversary chooses the seed and the message,
+  and the game has no secret. For a fixed `π`, an adversary could have a seed and a message for which signing fails
+  built in, whenever there is one, so the notion would only be meaningful for a scheme that never fails. leanSPHINCS
+  can fail: the signer returns no signature when one of its searches reaches its limit of `2^32` attempts. A `π` that
+  the adversary does not know in advance is what makes the notion meaningful, and its bound grows with the
+  adversary's calls.
+- **Signing costs.** `SignsWithin` (`Model/Costs.lean`) is like unforgeability in this respect: the game samples the
+  seed and the adversary only sees the public key and signatures, so a bad message cannot be built in.
 
 ## Defining bits of security
 
