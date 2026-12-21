@@ -19,8 +19,9 @@ adversary, and `maxSignings` caps the signing requests for the user of the forge
 The first two theorems are for one user, in the mode `{direct, verifier}`: the adversary's own calls of `π` and `π⁻¹`
 and the calls of `π` of the final verification are charged; key generation and the signer are not.
 
-The last two are for up to `2^10`, `2^20`, `2^30` and `2^40` users, in the mode `{direct, sign, verifier}`, which
-charges the adversary's own calls, its signing requests (one unit each) and the final verification.  -/
+The last two are for up to `2^10`, `2^20`, `2^30` and `2^40` users. The mode
+`{direct, signingRequests, verifier}` charges the adversary's own calls, its signing requests
+(one unit each) and the final verification. -/
 
 namespace leanSphincs
 
@@ -55,7 +56,7 @@ theorem unforgeabilityAutomatedUsers :
       (Spec.verify_accept_calls .automated) le_rfl
 
 /-- In the random permutation model, the standard profile has 154, 148, 144 and 140 bits of security
-for up to `2^10`, `2^20`, `2^30` and `2^40` users in the counting mode `{direct, sign, verifier}`:
+for up to `2^10`, `2^20`, `2^30` and `2^40` users in the counting mode `{direct, signingRequests, verifier}`:
 for every number of users up to the bound, every adversary and every `q ≥ 1`, the probability that
 the adversary forges for a user to which it made at most 130,687 signing requests, with its own
 calls of `π` and `π⁻¹`, its signing requests (for all users) and the calls of `π` of the final
@@ -67,29 +68,29 @@ theorem multiUserUnforgeabilityStandardSignMode :
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 10)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 154) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 20)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 148) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 30)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 144) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 40)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 140) :=
   ⟨MultiUser.stronglyUnforgeable_standard_users10, MultiUser.stronglyUnforgeable_standard_users20,
     MultiUser.stronglyUnforgeable_standard_users30, MultiUser.stronglyUnforgeable_standard_users40⟩
 
 /-- In the random permutation model, the automated profile has 155, 151, 147 and 144 bits of
 security for up to `2^10`, `2^20`, `2^30` and `2^40` users in the counting mode
-`{direct, sign, verifier}`: for every number of users up to the bound, every adversary and every
+`{direct, signingRequests, verifier}`: for every number of users up to the bound, every adversary and every
 `q ≥ 1`, the probability that the adversary forges for a user to which it made at most 33,981,680
 signing requests, with its own calls of `π` and `π⁻¹`, its signing requests (for all users) and the
 calls of `π` of the final verification at most `q` in all, is at most `q · 2^-bits`.
@@ -100,22 +101,22 @@ theorem multiUserUnforgeabilityAutomatedSignMode :
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 10)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 155) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 20)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 151) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 30)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 147) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 40)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 144) :=
   ⟨MultiUser.stronglyUnforgeable_automated_users10, MultiUser.stronglyUnforgeable_automated_users20,
     MultiUser.stronglyUnforgeable_automated_users30, MultiUser.stronglyUnforgeable_automated_users40⟩

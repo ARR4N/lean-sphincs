@@ -21,9 +21,9 @@ namespace leanSphincs.Model.SingleUser
 variable {Seed PublicKey SecretKey Message Signature : Type}
 
 /-- The adversary's oracles in the game, with the transcript of the signing oracle and the counts as
-state. A coin or a call of `π` or `π⁻¹` is passed on, a call counted as `direct`. A signing request
-is counted as `sign` and answered by the signer, whose calls of `π` are counted as `signer`; the
-message and the answer are added to the transcript. -/
+state. The oracles pass on coin queries and calls to `π` or `π⁻¹`, counting the latter as `direct`.
+Each signing request adds one to `signingRequests`. The signer's calls to `π` contribute to `signer`.
+The transcript records the message and the answer. -/
 noncomputable def countedOracles
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature) (secretKey : SecretKey) :
     QueryImpl (RandomPermutationOracles + (Message →ₒ Option Signature))
@@ -40,16 +40,16 @@ noncomputable def countedOracles
       -- sign the message, counting the signer's calls of `π`
       let (answer, calls) ←
         liftM (withQueryCost permutationCallCost (scheme.sign secretKey message))
-      -- add the message and the answer to the transcript; count one `sign` and the signer's calls
+      -- log the answer and count the request separately from the signer's calls
       modify fun state ↦ (state.1 ++ [⟨message, answer⟩],
-        state.2 + QueryCounts.single .sign 1 + QueryCounts.single .signer calls)
+        state.2 + QueryCounts.single .signingRequests 1 + QueryCounts.single .signer calls)
       -- answer the adversary
       return answer
 
 /-- The game: key generation, then the adversary with `countedOracles`, which returns a message and
 a signature, then their verification. It returns whether the adversary wins (the verifier accepts
 and the signing oracle never answered that message with that signature) and the counts of the run;
-the one key is the key of the forgery, so `signTarget` counts all signing requests. -/
+the one key is the key of the forgery, so `targetSigningRequests` counts all signing requests. -/
 noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature]
     (scheme : SignatureScheme Seed PublicKey SecretKey Message Signature)
     (adversary : PublicKey →
@@ -62,7 +62,7 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature]
     withQueryCost permutationCallCost (scheme.generateKeys seed)
   -- run the adversary on the public key, with access to coins, `π`, `π⁻¹` and the signing oracle,
   -- starting from an empty transcript and zero counts; it returns its forgery, and the oracles
-  -- leave the signing transcript and the counts `sign`, `direct` and `signer`
+  -- leave the signing transcript and the counts `signingRequests`, `direct` and `signer`
   let ((message, signature), log, counts) ←
     (simulateQ (countedOracles scheme secretKey) (adversary publicKey)).run ([], 0)
   -- verify the forgery, counting the verifier's calls of `π`
@@ -72,7 +72,8 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature]
   -- with its signature; the counts of the run are those of the adversary's phase, of key
   -- generation, of the signing requests (the entries of the transcript) and of the verification
   return (verified && decide (¬∃ entry ∈ log, entry.1 = message ∧ entry.2 = some signature),
-    counts + QueryCounts.single .keygen keygenCalls + QueryCounts.single .signTarget log.length +
+    counts + QueryCounts.single .keygen keygenCalls +
+      QueryCounts.single .targetSigningRequests log.length +
       QueryCounts.single .verifier verifierCalls)
 
 /-- The probability that the adversary wins the game with at most `maxSignings` signing requests and
@@ -85,7 +86,7 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature]
       OracleComp (RandomPermutationOracles + (Message →ₒ Option Signature)) (Message × Signature)) :
     ℝ≥0∞ :=
   Pr{let result ← runWithRandomPermutation (forgeryGame scheme adversary)}[
-    result.1 = true ∧ (∑ kind ∈ mode, result.2 kind) ≤ q ∧ result.2 .sign ≤ maxSignings]
+    result.1 = true ∧ (∑ kind ∈ mode, result.2 kind) ≤ q ∧ result.2 .signingRequests ≤ maxSignings]
 
 /-- `securityBits` bits of SUF-CMA security up to `maxSignings` signatures in the counting mode
 `mode`: for every adversary and every `q ≥ 1`, the probability that the adversary wins with at most

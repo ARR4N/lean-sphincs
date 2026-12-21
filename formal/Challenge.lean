@@ -46,22 +46,22 @@ theorem multiUserUnforgeabilityStandardSignMode :
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 10)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 154) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 20)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 148) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 30)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 144) ∧
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 40)
       (maxSignings := 130_687)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 140) :=
   sorry
 
@@ -69,22 +69,22 @@ theorem multiUserUnforgeabilityAutomatedSignMode :
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 10)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 155) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 20)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 151) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 30)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 147) ∧
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 40)
       (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign, .verifier})
+      (countingMode := {.direct, .signingRequests, .verifier})
       (securityBits := 144) :=
   sorry
 
@@ -168,25 +168,25 @@ theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
 theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-      (countingMode := {.direct, .sign}) (q := q)
+      (countingMode := {.direct, .signingRequests}) (q := q)
       (((3_994_101_571 * P * q ^ 2 + 155_526 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
         (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-        (countingMode := {.direct, .sign}) (q := q) (1 / 2)) :=
+        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
   sorry
 
 theorem multiUserQrpmUnforgeabilityAutomated (P q : ℕ) (hP : 1 ≤ P) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign}) (q := q)
+      (countingMode := {.direct, .signingRequests}) (q := q)
       (((69_235_372 * P * q ^ 2 + 155_526 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-        (countingMode := {.direct, .sign}) (q := q) (1 / 2)) :=
+        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
   sorry
 
 end leanSphincs

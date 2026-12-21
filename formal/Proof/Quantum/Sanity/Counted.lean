@@ -6,8 +6,8 @@ public import Proof.Transfer.OneUser
 
 Two facts about `countedOracles` (`Model/SufCma.lean`): a run from a transcript `L` and counts `C`
 is the run from the empty transcript and zero counts, with `L` prepended and `C` added
-(`run_countedOracles_shift`); and the run never counts `signTarget`
-(`signTarget_eq_zero_of_mem_support`). -/
+(`run_countedOracles_shift`); and the run never counts `targetSigningRequests`
+(`targetSigningRequests_eq_zero_of_mem_support`). -/
 
 @[expose] public section
 
@@ -48,13 +48,13 @@ theorem run_countedOracles_shift {numUsers : ℕ} {α : Type} (secretKeys : Fin 
       funext z
       simp [add_assoc]
 
-/-- The adversary's phase never counts `signTarget`. -/
-theorem signTarget_eq_zero_of_mem_support {numUsers : ℕ} {α : Type}
+/-- The adversary's phase never counts `targetSigningRequests`. -/
+theorem targetSigningRequests_eq_zero_of_mem_support {numUsers : ℕ} {α : Type}
     (secretKeys : Fin numUsers → SK)
     (oa : OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α) :
-    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .signTarget = 0 →
+    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .targetSigningRequests = 0 →
       ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C)),
-        z.2.2 .signTarget = 0 := by
+        z.2.2 .targetSigningRequests = 0 := by
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro L C hC z hz

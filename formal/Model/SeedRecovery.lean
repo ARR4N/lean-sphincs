@@ -26,8 +26,8 @@ We state the game without explicitly formalizing proof-of-seed or arguments of k
 this formalization is about our signature scheme being prepared for the future and not about any choice
 of proof-of-seed implementation.
 
-Compared to SUF-CMA (`Model/SufCma.lean`), which guarantees unforgeability only up to a fixed signing limit
-(a bound on `QueryKind.signTarget`), seed-recovery resistance also holds even without a fixed signing cap.
+SUF-CMA (`Model/SufCma.lean`) bounds `QueryKind.targetSigningRequests`. Seed-recovery resistance
+also holds without a fixed signing cap.
 
 ## External dependencies
 
@@ -68,7 +68,7 @@ noncomputable def seedRecoveryGame [DecidableEq PublicKey]
     withQueryCost permutationCallCost (scheme.generateKeys seed)
   -- run the adversary on the public key, with access to coins, `π`, `π⁻¹` and the signing oracle
   -- of the one user, starting from an empty transcript and zero counts; it returns a candidate
-  -- seed, and the oracles leave the signing transcript (unused here) and the counts `sign`,
+  -- seed, and the oracles leave the signing transcript (unused here) and the counts `signingRequests`,
   -- `direct` and `signer`
   let (candidate, _log, counts) ←
     (simulateQ (countedOracles scheme fun _ : Fin 1 ↦ secretKey) (adversary publicKey)).run ([], 0)

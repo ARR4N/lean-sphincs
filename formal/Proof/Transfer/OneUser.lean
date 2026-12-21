@@ -11,10 +11,10 @@ public import Proof.Spec.Eager
 The statement's game (`Model/SufCma.lean`) with `numUsers = 1` is the one-key game of the proofs
 (`Proof/Transfer/SingleUser.lean`) with the adversary that drops the user from its signing requests
 and from its forgery (`oneKeyAdversary`): the two games return the same winning bit and the same
-counts (`forgeryGame_one`), and in the first the count `sign` is at most the count `signTarget`, as
-the one user is the user of the forgery (`sign_le_signTarget_of_mem_support`). So one-key security
-up to `maxSignings` signatures is security for one user under the bound `maxSignings` on
-`signTarget` (`stronglyUnforgeable_one`).
+counts (`forgeryGame_one`). With one user, every request is for the user of the forgery, so
+`signingRequests` is at most `targetSigningRequests`
+(`signingRequests_le_targetSigningRequests_of_mem_support`). Thus the limit `maxSignings` on
+`targetSigningRequests` bounds all requests (`stronglyUnforgeable_one`).
 -/
 
 open OracleComp OracleSpec ENNReal
@@ -74,7 +74,7 @@ theorem usersRun_query_bind_inr {numUsers : ℕ} {α : Type} (secretKeys : Fin n
       withQueryCost permutationCallCost (scheme.sign (secretKeys user) message) >>= fun r ↦
         (simulateQ (countedOracles scheme secretKeys) (k r.1)).run
           (L ++ [⟨(user, message), r.1⟩],
-            C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) := by
+            C + QueryCounts.single .signingRequests 1 + QueryCounts.single .signer r.2) := by
   simp [countedOracles]
 
 /-- The run of an adversary against one user, with the user dropped from the transcript, is the run
@@ -97,13 +97,13 @@ theorem run_countedOracles_one {α : Type} (secretKeys : Fin 1 → SK)
       simp only [simulateQ_bind, simulateQ_spec_query, toOneKey]
       simp [SingleUser.countedOracles, ih, oneKeyEntry]
 
-/-- The count `sign` of the adversary's phase is the length of the transcript. -/
-theorem sign_eq_length_of_mem_support {numUsers : ℕ} {α : Type}
+/-- The count `signingRequests` of the adversary's phase is the length of the transcript. -/
+theorem signingRequests_eq_length_of_mem_support {numUsers : ℕ} {α : Type}
     (secretKeys : Fin numUsers → SK)
     (oa : OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α) :
-    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .sign = L.length →
+    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .signingRequests = L.length →
       ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C)),
-        z.2.2 .sign = z.2.1.length := by
+        z.2.2 .signingRequests = z.2.1.length := by
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro L C hLC z hz
@@ -151,15 +151,15 @@ theorem forgeryGame_one (adversary : Adversary 1 PK M Sig) :
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp he'
   exact ⟨e, he, Prod.ext (Subsingleton.elim _ _) h1, h2⟩
 
-/-- With one user, the count `sign` is at most the count `signTarget`. -/
-theorem sign_le_signTarget_of_mem_support (adversary : Adversary 1 PK M Sig)
+/-- With one user, the count `signingRequests` is at most the count `targetSigningRequests`. -/
+theorem signingRequests_le_targetSigningRequests_of_mem_support (adversary : Adversary 1 PK M Sig)
     (result : GameResult) (h : result ∈ support (forgeryGame scheme adversary)) :
-    result.counts .sign ≤ result.counts .signTarget := by
+    result.counts .signingRequests ≤ result.counts .targetSigningRequests := by
   simp only [forgeryGame, Fin.mOfFn_succ, Fin.mOfFn_zero, bind_assoc, pure_bind,
     mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at h
   obtain ⟨_, _, _, _, z, hz, _, _, hresult⟩ := h
   subst hresult
-  have hlen := sign_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz
+  have hlen := signingRequests_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz
   have hcount : z.2.1.countP (fun entry ↦ entry.1.1 = z.1.1) = z.2.1.length :=
     List.countP_eq_length.mpr fun e _ ↦ by simp [Subsingleton.elim e.1.1 z.1.1]
   simp only [QueryCounts.single, Pi.add_apply, ne_eq, reduceCtorEq, not_false_eq_true,
@@ -182,7 +182,7 @@ theorem stronglyUnforgeable_one {maxSignings : ℕ} {mode : Finset QueryKind} {s
   refine le_trans ?_ (h q hq (oneKeyAdversary adversary))
   rw [SingleUser.advantage, ← forgeryGame_one, runWithRandomPermutation_map, prEvent_map, advantage]
   refine prEvent_mono_of_support _ _ _ fun r hr hwin ↦ ?_
-  have hsign := sign_le_signTarget_of_mem_support scheme adversary r
+  have hsign := signingRequests_le_targetSigningRequests_of_mem_support scheme adversary r
     (support_simulateQ_run'_subset _ _ _ hr)
   obtain ⟨hw, hwork, htarget⟩ := hwin
   exact ⟨hw, hwork, hsign.trans htarget⟩

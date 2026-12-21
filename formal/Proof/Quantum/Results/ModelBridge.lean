@@ -73,10 +73,11 @@ private theorem event_eq (p : Spec.Profile) (s B q : ℕ)
 accepting run, without changing the forged user's signing budget. -/
 theorem advantage_le (p : Spec.Profile) (s q : ℕ)
     (a : Model.Quantum.Adversary n P PK Req Spec.Bytes) :
-    Model.Quantum.advantage (Spec.scheme p) P s {.direct, .sign} q a ≤
+    Model.Quantum.advantage (Spec.scheme p) P s {.direct, .signingRequests} q a ≤
       Multi.rpmChoiceWinWithin p q q s (translate a) := by
   rw [Model.Quantum.advantage, ← event_eq p s q q a
-    {r | r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ q ∧ r.counts .signTarget ≤ s}
+    {r | r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .signingRequests ≤ q ∧
+      r.counts .targetSigningRequests ≤ s}
     (fun h ↦ test_iff h s q q)]
   unfold Model.Quantum.runWithRandomPermutation
   refine mul_le_mul' le_rfl (Finset.sum_le_sum fun _ _ ↦ measure_mono ?_)
@@ -92,7 +93,7 @@ theorem advantage_one (p : Spec.Profile) (s q : ℕ)
   unfold Model.Quantum.advantage
   refine (event_eq p s s q a _ ?_).trans ?_
   · intro h r
-    simp [← test_iff, signTarget_one, Model.Quantum.QueryCounts.work]
+    simp [← test_iff, targetSigningRequests_one, Model.Quantum.QueryCounts.work]
   · rw [Multi.rpmChoiceWinWithin_one, min_self]
 
 end leanSphincs.QuantumGame.ModelBridge

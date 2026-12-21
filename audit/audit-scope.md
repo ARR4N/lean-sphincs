@@ -63,8 +63,8 @@ Multi-user security (`Statements/Security.lean`, `multiUserUnforgeabilityStandar
     for any of them, no user is corrupted (no secret key or seed is revealed), and only the
     signing requests for the user of the forgery are limited.
 11. Do the Lean statements prove the bits-of-security claims for both profiles for up to $2^{40}$ users? Is
-    the counting mode `{direct, sign, verifier}`, which charges each signing request to any user as one
-    unit, an appropriate measure of the adversary's work, and how do these levels compare with those of
+    the counting mode `{direct, signingRequests, verifier}`, which charges one unit per signing
+    request to any user, an appropriate measure of the adversary's work, and how do these levels compare with those of
     the single-user theorems, which are stated in another counting mode?
 12. Is the argument of `SECURITYMODEL.md` that security for users of both profiles sharing one
     permutation follows from security for each profile alone correct, and under which counting modes?

@@ -11,16 +11,21 @@ gets every public key. It can call the random permutation (`π` and `π⁻¹`, o
 a signing oracle that takes a user and a message and answers with a signature of the message under that user's
 secret key, or with nothing if the signer gives up. At the end it outputs a user, a message and a signature. It wins
 if the signature verifies under that user's public key and the signing oracle never returned this signature for this
-user and message. The game counts the work of a run by kind (`QueryKind`): the signing requests (`sign`), the
-signing requests for the user of the forgery (`signTarget`, written `q_Target`), the adversary's own calls of `π` and `π⁻¹`
-(`direct`), the calls of `π` of key generation (`keygen`), of the signer (`signer`) and of the verification of the
-forgery (`verifier`); `sign`, `keygen` and `signer` are summed over all users.
+user and message. The game records the following counts (`QueryKind`).
 
-`signTarget` counts every signing request for the user of the forgery, including repeated requests and requests
-that return no signature. It does not count distinct messages or returned signatures. The reference signer and
-verifier do not enforce the signing limits. The theorems are for a classical adversary in the random permutation
-model: they give no bound for a quantum adversary or for Keccak-f[1600] itself. The next section says what this
-means.
+| Counter | What it counts |
+|---|---|
+| `signingRequests` | Signing requests across all users. |
+| `targetSigningRequests` (`q_Target`) | Signing requests for the user of the forgery. |
+| `direct` | The adversary's own calls to `π` and `π⁻¹`. |
+| `keygen` | Calls to `π` during key generation for all users. |
+| `signer` | Calls to `π` made by all signers across all signing requests. |
+| `verifier` | Calls to `π` when verifying the forgery. |
+
+Both request counters include repeated requests and requests that return no signature.
+The reference signer and verifier do not enforce the signing limits. The classical theorems cover a classical
+adversary in the random permutation model. They give no bound for a quantum adversary or for Keccak-f[1600] itself.
+The next section explains what the model assumes.
 
 ## Notions in the random permutation model
 
@@ -69,8 +74,8 @@ random permutation oracle (`π` and `π⁻¹`), and also the 920 calls to `π` t
 `multiUserUnforgeabilityStandardSignMode` and `multiUserUnforgeabilityAutomatedSignMode` (`Statements/Security.lean`)
 are multi-user security theorems, taking into account how security degrades when the attacker has the option of attacking a big set of users (instead of just targeting a single one).
 
-The counting mode of these theorems also counts signing requests, for all users (mode: `{direct, sign, verifier}`). We
-do this to work around the following issue of the multi-user setting.
+The counting mode `{direct, signingRequests, verifier}` charges one unit per signing request to any user.
+The signers' internal calls to `π` are recorded separately under `signer` and do not contribute to `q` in this mode.
 
 With one user, the limit bounds all signatures, so the signer's calls of `π` are bounded too. However, in the
 multi-user setting the adversary can cause Alice to sign as many times as it wants, even if Alice is not the target
@@ -201,6 +206,6 @@ can be chosen in superposition, independently of the other slots. Signing reques
 The winning run must meet both the work budget `q` and the signing cap for the forged user.
 
 * Single-user `{.direct}` counts only quantum rounds. Signing requests are limited separately.
-* Multi-user `{.direct, .sign}` counts each quantum round and each signing request to **any**
+* Multi-user `{.direct, .signingRequests}` counts each quantum round and each signing request to **any**
   user as one unit of `q`. Only the forged user has a separate signing cap. For `P ≥ 1`, `P · q`
   therefore bounds the number of parallel query slots, not the number of quantum gates.

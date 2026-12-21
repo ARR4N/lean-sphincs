@@ -53,13 +53,14 @@ theorem runWithRandomPermutation_eq_of_agrees
 /-- The quantum kinds of work as the classical kinds of the same names. -/
 def classicalKind : QueryKind ↪ Model.QueryKind where
   toFun
-    | .sign => .sign
-    | .signTarget => .signTarget
+    | .signingRequests => .signingRequests
+    | .targetSigningRequests => .targetSigningRequests
     | .direct => .direct
   inj' a b h := by cases a <;> cases b <;> first | rfl | cases h
 
-@[simp] theorem classicalKind_sign : classicalKind .sign = .sign := rfl
-@[simp] theorem classicalKind_signTarget : classicalKind .signTarget = .signTarget := rfl
+@[simp] theorem classicalKind_signingRequests : classicalKind .signingRequests = .signingRequests := rfl
+@[simp] theorem classicalKind_targetSigningRequests :
+    classicalKind .targetSigningRequests = .targetSigningRequests := rfl
 @[simp] theorem classicalKind_direct : classicalKind .direct = .direct := rfl
 
 section game
@@ -68,14 +69,16 @@ variable {numUsers : ℕ} {Seed PublicKey SecretKey Message Signature : Type}
   [DecidableEq Message] [DecidableEq Signature]
   (scheme : Model.SignatureScheme Seed PublicKey SecretKey Message Signature)
 
-/-- On a run whose adversary's phase counted every signing request as `sign` and none as
-`signTarget`, the quantum and the classical reading agree on the win and on each quantum kind. -/
+/-- If the adversary's phase recorded all requests in `signingRequests` and left
+`targetSigningRequests` at zero, the quantum and classical readings agree on the win and on
+each quantum kind. -/
 theorem quantumResult_eq_classicalResult
     (run : (Fin numUsers → (PublicKey × SecretKey) × ℕ) ×
       ((Fin numUsers × Message × Signature) ×
         QueryLog (Model.SigningOracle numUsers Message Signature) × Model.QueryCounts) ×
       (Bool × ℕ))
-    (hsign : run.2.1.2.2 .sign = run.2.1.2.1.length) (htarget : run.2.1.2.2 .signTarget = 0) :
+    (hsign : run.2.1.2.2 .signingRequests = run.2.1.2.1.length)
+    (htarget : run.2.1.2.2 .targetSigningRequests = 0) :
     (quantumResult (adversaryView run.2.1) run.2.2.1).won = (classicalResult run).won ∧
       ∀ kind, (quantumResult (adversaryView run.2.1) run.2.2.1).counts kind =
         (classicalResult run).counts (classicalKind kind) := by
@@ -85,20 +88,20 @@ theorem quantumResult_eq_classicalResult
   · cases kind <;>
       simp_all [quantumResult, classicalResult, adversaryView, toSigningLog,
         Model.QueryCounts.single, List.countP_map, Function.comp_def]
-    -- `signTarget`: the same count, through the two shapes of a log entry
+    -- `targetSigningRequests`: the same count, through the two shapes of a log entry
     rfl
 
 omit [DecidableEq Message] [DecidableEq Signature] in
-/-- Every run of the classical game counts every signing request as `sign` and none as
-`signTarget` in the adversary's phase. -/
+/-- The adversary's phase of the classical game records all requests in `signingRequests`
+and leaves `targetSigningRequests` at zero. -/
 theorem counts_of_mem_support_classicalRun
     (adversary : Model.Adversary numUsers PublicKey Message Signature)
     {run} (hrun : run ∈ support (classicalRun scheme adversary)) :
-    run.2.1.2.2 .sign = run.2.1.2.1.length ∧ run.2.1.2.2 .signTarget = 0 := by
+    run.2.1.2.2 .signingRequests = run.2.1.2.1.length ∧ run.2.1.2.2 .targetSigningRequests = 0 := by
   simp only [classicalRun, mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hrun
   obtain ⟨keys, -, z, hz, v, -, rfl⟩ := hrun
-  exact ⟨Transfer.sign_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz,
-    signTarget_eq_zero_of_mem_support scheme _ _ [] 0 rfl z hz⟩
+  exact ⟨Transfer.signingRequests_eq_length_of_mem_support scheme _ _ [] 0 rfl z hz,
+    targetSigningRequests_eq_zero_of_mem_support scheme _ _ [] 0 rfl z hz⟩
 
 /-- **The quantum game on an embedded classical adversary.** For `width ≥ 1`, the classical
 adversary `adversary`, run as the quantum adversary `ofClassical hw adversary`, has in the quantum
@@ -121,7 +124,7 @@ theorem advantage_ofClassical {width : ℕ} (hw : 0 < width) (maxSignings : ℕ)
     (support_simulateQ_subset _ _ hrun)
   obtain ⟨hwon, hcounts⟩ := quantumResult_eq_classicalResult run hsign htarget
   simp only [Set.mem_ofPred_eq, hwon, QueryCounts.work, Model.QueryCounts.work,
-    Finset.sum_map, hcounts, classicalKind_signTarget]
+    Finset.sum_map, hcounts, classicalKind_targetSigningRequests]
 
 /-- **Quantum strong unforgeability bounds every classical adversary.** For `width ≥ 1`, if the
 scheme is strongly unforgeable in the quantum game, then for every number of users from `1` to

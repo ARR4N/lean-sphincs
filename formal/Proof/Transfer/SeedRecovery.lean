@@ -139,7 +139,7 @@ theorem prEvent_oneKeySeedGame_le_truncate (scheme : SignatureScheme Seed PK SK 
     (σ : Equiv.Perm KeccakState)
     (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) Seed) (q N : ℕ) :
     Pr{let r ← simulateQ (permutationImpl σ) (oneKeySeedGame scheme adversary)}[
-        r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ N] ≤
+        r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .signingRequests ≤ N] ≤
       Pr{let b ← simulateQ (permutationImpl σ)
           (plainSeedRecoveryGame scheme fun pk ↦ truncate (adversary pk) q N)}[b = true] := by
   rw [oneKeySeedGame_eq, plainSeedRecoveryGame_eq, simulateQ_bind, simulateQ_bind]
@@ -147,7 +147,7 @@ theorem prEvent_oneKeySeedGame_le_truncate (scheme : SignatureScheme Seed PK SK 
   refine prEvent_withQueryCost_bind_le σ _ _ _ _ _ fun keys kc ↦ ?_
   have key := prEvent_countedRun_le_truncate scheme keys.2 σ q N
     (seedCountedTail scheme keys.1 kc) (seedPlainTail scheme keys.1)
-    (fun r ↦ r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .sign ≤ N) (fun b ↦ b = true) ?_ ?_
+    (fun r ↦ r.1 = true ∧ r.2 .direct ≤ q ∧ r.2 .signingRequests ≤ N) (fun b ↦ b = true) ?_ ?_
     (adversary keys.1) [] 0
   · simpa using key
   · intro x L C hC
@@ -202,19 +202,19 @@ def SignMinCost (scheme : SignatureScheme Seed PK SK M Sig) (S : ℕ) : Prop :=
       S ≤ out.2
 
 /-- During a counted run of an adversary, if every signing call makes at least `S` calls of `π`,
-then `C .sign * S ≤ C .signer` is preserved throughout the run. -/
-theorem countedRun_sign_mul_le_signer {α : Type} (scheme : SignatureScheme Seed PK SK M Sig)
+then `C .signingRequests * S ≤ C .signer` is preserved throughout the run. -/
+theorem countedRun_signingRequests_mul_le_signer {α : Type} (scheme : SignatureScheme Seed PK SK M Sig)
     (sk : SK) (σ : Equiv.Perm KeccakState) (S : ℕ)
     (hS : ∀ (m : M) (out : Option Sig × ℕ),
       out ∈ support (simulateQ (permutationImpl σ)
           (withQueryCost permutationCallCost (scheme.sign sk m))) → S ≤ out.2)
     (oa : OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) α)
     (L : QueryLog (M →ₒ Option Sig)) (C : QueryCounts)
-    (hC : C .sign * S ≤ C .signer)
+    (hC : C .signingRequests * S ≤ C .signer)
     {z : α × (QueryLog (M →ₒ Option Sig) × QueryCounts)}
     (hz : z ∈ support (simulateQ (permutationImpl σ)
         ((simulateQ (SingleUser.countedOracles scheme sk) oa).run (L, C)))) :
-    z.2.2 .sign * S ≤ z.2.2 .signer := by
+    z.2.2 .signingRequests * S ≤ z.2.2 .signer := by
   induction oa using OracleComp.inductionOn generalizing L C with
   | pure a =>
     rw [countedRun_pure, simulateQ_pure, support_pure, Set.mem_singleton_iff] at hz
@@ -232,10 +232,11 @@ theorem countedRun_sign_mul_le_signer {α : Type} (scheme : SignatureScheme Seed
       obtain ⟨r, hr, hz⟩ := hz
       have hSr : S ≤ r.2 := hS m r hr
       refine ih r.1 (L ++ [⟨m, r.1⟩])
-        (C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) ?_ hz
-      have h1 : (C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) .sign =
-          C .sign + 1 := by simp [QueryCounts.single]
-      have h2 : (C + QueryCounts.single .sign 1 + QueryCounts.single .signer r.2) .signer =
+        (C + QueryCounts.single .signingRequests 1 + QueryCounts.single .signer r.2) ?_ hz
+      have h1 :
+          (C + QueryCounts.single .signingRequests 1 + QueryCounts.single .signer r.2) .signingRequests =
+          C .signingRequests + 1 := by simp [QueryCounts.single]
+      have h2 : (C + QueryCounts.single .signingRequests 1 + QueryCounts.single .signer r.2) .signer =
           C .signer + r.2 := by simp [QueryCounts.single]
       rw [h1, h2, Nat.add_mul, Nat.one_mul]
       omega
@@ -249,7 +250,7 @@ theorem oneKeySeedGame_support_counts [DecidableEq PK]
     (adversary : PK → OracleComp (RandomPermutationOracles + (M →ₒ Option Sig)) Seed)
     (r : Bool × QueryCounts)
     (hr : r ∈ support (simulateQ (permutationImpl σ) (oneKeySeedGame scheme adversary))) :
-    K ≤ r.2 .verifier ∧ r.2 .sign * S ≤ r.2 .signer := by
+    K ≤ r.2 .verifier ∧ r.2 .signingRequests * S ≤ r.2 .signer := by
   rw [oneKeySeedGame_eq] at hr
   simp only [seedCountedTail, simulateQ_bind, simulateQ_pure, support_bind, support_pure,
     Set.mem_iUnion, Set.mem_singleton_iff] at hr
@@ -262,8 +263,8 @@ theorem oneKeySeedGame_support_counts [DecidableEq PK]
     rw [← hmap, support_map]
     exact ⟨keysC, hkeysC, rfl⟩
   have hKv : K ≤ v.2 := hK σ z.1 v hv
-  have hSz : z.2.2 .sign * S ≤ z.2.2 .signer :=
-    countedRun_sign_mul_le_signer scheme keysC.1.2 σ S (hS σ seed keysC.1 hkeys)
+  have hSz : z.2.2 .signingRequests * S ≤ z.2.2 .signer :=
+    countedRun_signingRequests_mul_le_signer scheme keysC.1.2 σ S (hS σ seed keysC.1 hkeys)
       (adversary keysC.1.1) [] 0 (by simp) hz
   refine ⟨?_, ?_⟩
   · simp only [QueryCounts.single, Pi.add_apply, Pi.single_eq_same]

@@ -20,7 +20,7 @@ The game returns whether the adversary wins and a count for each kind of work of
 (`QueryKind`). A counting mode is a set of kinds: the work of a run in that mode is the sum of its
 counts of these kinds. Security in a mode, up to `maxSignings` signatures, bounds for every
 adversary the probability that it wins with work at most `q` in that mode and with at most
-`maxSignings` signing requests for the user of the forgery (`signTarget`).
+`maxSignings` signing requests for the user of the forgery (`targetSigningRequests`).
 
 ## External dependencies
 
@@ -43,9 +43,9 @@ not counted here. It is the separate parameter `width` (the number of slots quer
 the adversary, of the game and of the security notion. -/
 inductive QueryKind where
   /-- All classical signing requests across all users, including repeats and failures. -/
-  | sign
+  | signingRequests
   /-- Classical signing requests for the user of the forgery only. -/
-  | signTarget
+  | targetSigningRequests
   /-- The adversary's quantum permutation rounds (each round evaluates `width` slots in parallel). -/
   | direct
 deriving DecidableEq
@@ -78,8 +78,8 @@ abbrev Adversary (numUsers width : ℕ) (PublicKey Message Signature : Type) :=
 structure GameResult where
   /-- Whether the forgery verifies under the chosen user's public key and is fresh. -/
   won : Bool
-  /-- The work of the run, for each kind; `sign` is summed over all users, and `signTarget` counts
-  the signing requests for the user of the forgery only. -/
+  /-- The work of the run by kind. `signingRequests` sums over all users.
+  `targetSigningRequests` counts only requests for the user of the forgery. -/
   counts : QueryCounts
 
 /-- Every signing request and its answer, in order, including repeats and failed requests. -/
@@ -144,8 +144,8 @@ noncomputable def forgeryGame [DecidableEq Message] [DecidableEq Signature] {num
     won := verified && decide (((user, message), some signature) ∉ log)
     counts := fun kind ↦ match kind with
       | .direct => rounds
-      | .sign => log.length
-      | .signTarget => log.countP fun entry ↦ entry.1.1 = user }
+      | .signingRequests => log.length
+      | .targetSigningRequests => log.countP fun entry ↦ entry.1.1 = user }
 
 /-- The advantage in the quantum random permutation model (QRPM): the probability that the adversary
 wins the game with work at most `q` in the counting mode `countingMode` and with at most
@@ -157,7 +157,7 @@ noncomputable def advantage [DecidableEq Message] [DecidableEq Signature] {numUs
     (adversary : Adversary numUsers width PublicKey Message Signature) : ℝ≥0∞ :=
   runWithRandomPermutation width (forgeryGame scheme width adversary)
     {r | r.won = true ∧ r.counts.work countingMode ≤ q ∧
-      r.counts .signTarget ≤ maxSignings}
+      r.counts .targetSigningRequests ≤ maxSignings}
 
 /-- Strong unforgeability in the quantum random permutation model (QRPM) for up to `maxUsers`
 users, up to `maxSignings` signatures of the user of the forgery, in the counting mode

@@ -214,8 +214,8 @@ requests. -/
 theorem prEvent_forgeryGame_le_plain (scheme : SignatureScheme Seed PK SK M Sig) {n : ℕ}
     (adversary : Adversary n PK M Sig) (q₁ q₂ limit : ℕ) (σ : Equiv.Perm KeccakState) :
     Pr{let r ← simulateQ (permutationImpl σ) (forgeryGame scheme adversary)}[
-        r.won = true ∧ r.counts .direct ≤ q₁ ∧ r.counts .sign ≤ q₂ ∧
-          r.counts .signTarget ≤ limit] ≤
+        r.won = true ∧ r.counts .direct ≤ q₁ ∧ r.counts .signingRequests ≤ q₂ ∧
+          r.counts .targetSigningRequests ≤ limit] ≤
       Pr{let b ← simulateQ (permutationImpl σ)
           (plainUsersGame scheme n limit fun pks ↦ truncate (adversary pks) q₁ q₂)}[b = true] := by
   rw [forgeryGame_eq_users, simulateQ_map, prEvent_map, usersGame, plainUsersGame_eq, simulateQ_bind,
@@ -224,8 +224,8 @@ theorem prEvent_forgeryGame_le_plain (scheme : SignatureScheme Seed PK SK M Sig)
   rw [countedOracles_eq_usersScheme]
   have key := prEvent_countedRun_le_truncate (usersScheme scheme n) (fun u ↦ (keys u).1.2) σ q₁ q₂
     (usersTail scheme keys) (plainUsersTail scheme limit fun u ↦ (keys u).1)
-    (fun r ↦ r.1.won = true ∧ r.1.counts .direct ≤ q₁ ∧ r.1.counts .sign ≤ q₂ ∧
-      r.1.counts .signTarget ≤ limit) (fun b ↦ b = true) ?_ ?_
+    (fun r ↦ r.1.won = true ∧ r.1.counts .direct ≤ q₁ ∧ r.1.counts .signingRequests ≤ q₂ ∧
+      r.1.counts .targetSigningRequests ≤ limit) (fun b ↦ b = true) ?_ ?_
     (adversary fun u ↦ (keys u).1.1) [] 0
   · simp only [Pi.zero_apply, Nat.sub_zero, List.nil_append] at key
     exact key
@@ -235,7 +235,7 @@ theorem prEvent_forgeryGame_le_plain (scheme : SignatureScheme Seed PK SK M Sig)
       Set.mem_iUnion, Set.mem_singleton_iff] at hr
     obtain ⟨v, -, rfl⟩ := hr
     intro h
-    exact hC (by simpa only [counts_end_direct, counts_end_sign] using ⟨h.2.1, h.2.2.1⟩)
+    exact hC (by simpa only [counts_end_direct, counts_end_signingRequests] using ⟨h.2.1, h.2.2.1⟩)
   · intro x L C _ _
     refine prEvent_withQueryCost_bind_le σ _ _ _ _ _ fun v k ↦ ?_
     simp only [simulateQ_pure]

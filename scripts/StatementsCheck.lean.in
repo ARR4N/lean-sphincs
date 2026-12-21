@@ -28,14 +28,14 @@ info: leanSphincs.unforgeabilityAutomatedUsers : leanSphincs.Model.StronglyUnfor
 /--
 info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 10) @LIMIT_STANDARD@
-    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 154 ∧
+    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 154 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 20) @LIMIT_STANDARD@
-      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 148 ∧
+      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 148 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 30) @LIMIT_STANDARD@
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier}
         144 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40) @LIMIT_STANDARD@
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 140
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 140
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserUnforgeabilityStandardSignMode
@@ -43,14 +43,14 @@ info: leanSphincs.multiUserUnforgeabilityStandardSignMode : leanSphincs.Model.St
 /--
 info: leanSphincs.multiUserUnforgeabilityAutomatedSignMode : leanSphincs.Model.StronglyUnforgeable
     (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 10) @LIMIT_AUTOMATED@
-    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 155 ∧
+    {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 155 ∧
   leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 20) @LIMIT_AUTOMATED@
-      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 151 ∧
+      {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 151 ∧
     leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 30) @LIMIT_AUTOMATED@
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier}
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier}
         147 ∧
       leanSphincs.Model.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40) @LIMIT_AUTOMATED@
-        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.sign, leanSphincs.Model.QueryKind.verifier} 144
+        {leanSphincs.Model.QueryKind.direct, leanSphincs.Model.QueryKind.signingRequests, leanSphincs.Model.QueryKind.verifier} 144
 -/
 #guard_msgs (whitespace := lax) in
 #check @leanSphincs.multiUserUnforgeabilityAutomatedSignMode
@@ -181,12 +181,12 @@ info: leanSphincs.qrpmUnforgeabilityAutomated : ∀ (P q : ℕ),
 info: leanSphincs.multiUserQrpmUnforgeabilityStandard : ∀ (P q : ℕ),
   1 ≤ P →
     leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard) (2 ^ 40) P
-        @LIMIT_STANDARD@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.sign} q
+        @LIMIT_STANDARD@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.signingRequests} q
         (↑(3994101571 * P * q ^ 2 + 155526 * P * q * 2 ^ 20) / 2 ^ 160 + 1 / 2 ^ 12) ∧
       (q ≤ 2 ^ 40 →
         P * q ≤ 2 ^ 91 →
           leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.standard)
-            (2 ^ 40) P @LIMIT_STANDARD@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.sign} q
+            (2 ^ 40) P @LIMIT_STANDARD@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.signingRequests} q
             (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
@@ -196,12 +196,12 @@ info: leanSphincs.multiUserQrpmUnforgeabilityStandard : ∀ (P q : ℕ),
 info: leanSphincs.multiUserQrpmUnforgeabilityAutomated : ∀ (P q : ℕ),
   1 ≤ P →
     leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated) (2 ^ 40)
-        P @LIMIT_AUTOMATED@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.sign} q
+        P @LIMIT_AUTOMATED@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.signingRequests} q
         (↑(69235372 * P * q ^ 2 + 155526 * P * q) / 2 ^ 160 + 1 / 2 ^ 12) ∧
       (q ≤ 2 ^ 40 →
         P * q ≤ 2 ^ 94 →
           leanSphincs.Model.Quantum.StronglyUnforgeable (leanSphincs.Spec.scheme leanSphincs.Spec.Profile.automated)
-            (2 ^ 40) P @LIMIT_AUTOMATED@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.sign} q
+            (2 ^ 40) P @LIMIT_AUTOMATED@ {leanSphincs.Model.Quantum.QueryKind.direct, leanSphincs.Model.Quantum.QueryKind.signingRequests} q
             (1 / 2))
 -/
 #guard_msgs (whitespace := lax) in
@@ -491,8 +491,8 @@ fun {Seed PublicKey SecretKey Message Signature} scheme failure =>
 info: inductive leanSphincs.Model.QueryKind : Type
 number of parameters: 0
 constructors:
-leanSphincs.Model.QueryKind.sign : leanSphincs.Model.QueryKind
-leanSphincs.Model.QueryKind.signTarget : leanSphincs.Model.QueryKind
+leanSphincs.Model.QueryKind.signingRequests : leanSphincs.Model.QueryKind
+leanSphincs.Model.QueryKind.targetSigningRequests : leanSphincs.Model.QueryKind
 leanSphincs.Model.QueryKind.direct : leanSphincs.Model.QueryKind
 leanSphincs.Model.QueryKind.keygen : leanSphincs.Model.QueryKind
 leanSphincs.Model.QueryKind.signer : leanSphincs.Model.QueryKind
@@ -580,7 +580,7 @@ fun {Seed PublicKey SecretKey Message Signature} {numUsers} scheme secretKeys x 
       | (answer, calls) => do
         modify fun state =>
             (state.1 ++ [⟨(user, message), answer⟩],
-              state.2 + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.sign 1 +
+              state.2 + leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signingRequests 1 +
                 leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signer calls)
         pure answer
 -/
@@ -617,7 +617,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
               counts :=
                 counts +
                       leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.keygen (∑ user, (keys user).2) +
-                    leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.signTarget
+                    leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.targetSigningRequests
                       (List.countP (fun entry => decide (entry.fst.1 = user)) log) +
                   leanSphincs.Model.QueryCounts.single leanSphincs.Model.QueryKind.verifier verifierCalls }
 -/
@@ -639,7 +639,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
         leanSphincs.Model.runWithRandomPermutation
             (leanSphincs.Model.forgeryGame scheme
               adversary)}[result.won = true ∧
-      result.counts.work countingMode ≤ q ∧ result.counts leanSphincs.Model.QueryKind.signTarget ≤ maxSignings]
+      result.counts.work countingMode ≤ q ∧ result.counts leanSphincs.Model.QueryKind.targetSigningRequests ≤ maxSignings]
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.advantage
@@ -1013,8 +1013,8 @@ fun {α} width game E =>
 info: inductive leanSphincs.Model.Quantum.QueryKind : Type
 number of parameters: 0
 constructors:
-leanSphincs.Model.Quantum.QueryKind.sign : leanSphincs.Model.Quantum.QueryKind
-leanSphincs.Model.Quantum.QueryKind.signTarget : leanSphincs.Model.Quantum.QueryKind
+leanSphincs.Model.Quantum.QueryKind.signingRequests : leanSphincs.Model.Quantum.QueryKind
+leanSphincs.Model.Quantum.QueryKind.targetSigningRequests : leanSphincs.Model.Quantum.QueryKind
 leanSphincs.Model.Quantum.QueryKind.direct : leanSphincs.Model.Quantum.QueryKind
 -/
 #guard_msgs (whitespace := lax) in
@@ -1210,8 +1210,8 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
             counts := fun kind =>
               match kind with
               | leanSphincs.Model.Quantum.QueryKind.direct => rounds
-              | leanSphincs.Model.Quantum.QueryKind.sign => List.length log
-              | leanSphincs.Model.Quantum.QueryKind.signTarget =>
+              | leanSphincs.Model.Quantum.QueryKind.signingRequests => List.length log
+              | leanSphincs.Model.Quantum.QueryKind.targetSigningRequests =>
                 List.countP (fun entry => decide (entry.1.1 = user)) log }
 -/
 #guard_msgs (whitespace := lax) in
@@ -1233,7 +1233,7 @@ fun {Seed PublicKey SecretKey Message Signature} [DecidableEq Message] [Decidabl
     (leanSphincs.Model.Quantum.forgeryGame scheme width adversary)
     {r |
       r.won = true ∧
-        r.counts.work countingMode ≤ q ∧ r.counts leanSphincs.Model.Quantum.QueryKind.signTarget ≤ maxSignings}
+        r.counts.work countingMode ≤ q ∧ r.counts leanSphincs.Model.Quantum.QueryKind.targetSigningRequests ≤ maxSignings}
 -/
 #guard_msgs (whitespace := lax) in
 #print leanSphincs.Model.Quantum.advantage

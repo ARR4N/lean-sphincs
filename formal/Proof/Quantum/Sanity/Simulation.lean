@@ -151,7 +151,7 @@ theorem agrees_go (hw : 0 < width)
       have hG : ∀ res : Option Signature × ℕ,
           (fun z ↦ (z.1, L ++ toSigningLog z.2.1, r + z.2.2 .direct)) <$>
             (simulateQ (Model.countedOracles scheme secretKeys) (k res.1)).run
-              ([] ++ [⟨req, res.1⟩], 0 + Model.QueryCounts.single .sign 1 +
+              ([] ++ [⟨req, res.1⟩], 0 + Model.QueryCounts.single .signingRequests 1 +
                 Model.QueryCounts.single .signer res.2) =
           (fun z ↦ (z.1, (L ++ [(req, res.1)]) ++ toSigningLog z.2.1, r + z.2.2 .direct)) <$>
             (simulateQ (Model.countedOracles scheme secretKeys) (k res.1)).run ([], 0) := by

@@ -75,14 +75,14 @@ theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
     -- General bound for positive widths and all combined budgets
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-      (countingMode := {.direct, .sign}) (q := q)
+      (countingMode := {.direct, .signingRequests}) (q := q)
       (((3_994_101_571 * P * q ^ 2 + 155_526 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee for combined budgets up to 2^40
     (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
         (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-        (countingMode := {.direct, .sign}) (q := q) (1 / 2)) :=
+        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
   Proof.Quantum.multiUserQrpmUnforgeabilityStandard_proof P q hP
 
 /-- Multi-user QRPM strong unforgeability for the `automated` profile: with up to `2^40` users, at
@@ -98,14 +98,14 @@ theorem multiUserQrpmUnforgeabilityAutomated (P q : ℕ) (hP : 1 ≤ P) :
     -- General bound for positive widths and all combined budgets
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-      (countingMode := {.direct, .sign}) (q := q)
+      (countingMode := {.direct, .signingRequests}) (q := q)
       (((69_235_372 * P * q ^ 2 + 155_526 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
     -- Concrete 1/2 guarantee for combined budgets up to 2^40
     (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
         (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-        (countingMode := {.direct, .sign}) (q := q) (1 / 2)) :=
+        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
   Proof.Quantum.multiUserQrpmUnforgeabilityAutomated_proof P q hP
 
 end leanSphincs

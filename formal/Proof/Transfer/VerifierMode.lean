@@ -63,7 +63,7 @@ theorem stronglyUnforgeable_directVerifier {scheme : SignatureScheme Seed PK SK 
         r.2 .direct + r.2 .verifier := fun r ↦ Finset.sum_pair (by decide)
   have hadv : SingleUser.advantage scheme maxSignings {.direct, .verifier} q adversary =
       Pr{let r ← runWithRandomPermutation (SingleUser.forgeryGame scheme adversary)}[
-        r.1 = true ∧ r.2 .direct + r.2 .verifier ≤ q ∧ r.2 .sign ≤ maxSignings] :=
+        r.1 = true ∧ r.2 .direct + r.2 .verifier ≤ q ∧ r.2 .signingRequests ≤ maxSignings] :=
     prEvent_congr_of_support _ _ _ fun r _ ↦ by rw [hsum r]
   rw [hadv]
   by_cases hVq : V ≤ q

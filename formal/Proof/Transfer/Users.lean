@@ -47,7 +47,7 @@ noncomputable def usersTail [DecidableEq M] [DecidableEq Sig] {n : ℕ}
     pure ({ won := v.1 && decide (¬∃ entry ∈ z.2.1, entry.1 = (z.1.1, z.1.2.1) ∧
               entry.2 = some z.1.2.2)
             counts := z.2.2 + QueryCounts.single .keygen (∑ user, (keys user).2) +
-              QueryCounts.single .signTarget (z.2.1.countP fun entry ↦ entry.1.1 = z.1.1) +
+              QueryCounts.single .targetSigningRequests (z.2.1.countP fun entry ↦ entry.1.1 = z.1.1) +
               QueryCounts.single .verifier v.2 }, z.1.1)
 
 /-- The game of the statement, unfolded, with the user of the forgery next to the result. -/

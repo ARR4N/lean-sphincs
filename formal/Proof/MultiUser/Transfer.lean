@@ -12,7 +12,7 @@ public import Proof.Spec.VerifyAccept
 
 A random-oracle bound for `n` users of the two-hash scheme `Rpm.scheme` (`MuRomBound`, in the
 adversary's own hash calls) gives multi-user strong unforgeability of the scheme of
-`Scheme/Spec.lean` in the counting mode `{direct, sign, verifier}`
+`Scheme/Spec.lean` in the counting mode `{direct, signingRequests, verifier}`
 (`stronglyUnforgeable_signMode_of_muRom`).
 
 The adversary is cut to `q` own calls of `π` and `π⁻¹` and `q` signing requests: a run that it
@@ -161,15 +161,15 @@ theorem plainUsersGame_spec_le (p : Profile) (n c : ℕ) (ε : ℕ → ℝ≥0�
     rw [show x.2 = some (decSignature p f.2) from h2, Option.map_some,
       encSignature_decSignature p _ hsig]
 
-/-- The work in the mode `{direct, sign, verifier}`. -/
+/-- The work in the mode `{direct, signingRequests, verifier}`. -/
 theorem sum_signMode (c : QueryCounts) :
-    ∑ kind ∈ ({.direct, .sign, .verifier} : Finset QueryKind), c kind =
-      c .direct + (c .sign + c .verifier) := by
+    ∑ kind ∈ ({.direct, .signingRequests, .verifier} : Finset QueryKind), c kind =
+      c .direct + (c .signingRequests + c .verifier) := by
   rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
 
 open Spec in
 /-- Multi-user strong unforgeability of the scheme of `Scheme/Spec.lean` for `p`, in the counting
-mode `{direct, sign, verifier}`, from a random-oracle bound for `n` users of `Rpm.scheme`: for every
+mode `{direct, signingRequests, verifier}`, from a random-oracle bound for `n` users of `Rpm.scheme`: for every
 number of users `n` from 1 to `maxUsers`, every adversary in the random-oracle experiment of `n`
 users that itself makes at most `q` hash calls on every path wins with probability at most `ε n q`
 (`MuRomBound`); and the minimum of 1 and `ε n q` plus the loss `usersCalls² / 2^509` of the
@@ -182,14 +182,14 @@ theorem stronglyUnforgeable_signMode_of_muRom (p : Profile) {maxUsers bits : ℕ
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 1 ≤ q →
       min 1 (ε n q + ((usersCalls p.params n q : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .sign, .verifier}
+    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .signingRequests, .verifier}
       bits := by
   intro n hn1 hn2 q hq adversary
   refine (le_min (prEvent_le_one _) ?_).trans (harith n hn1 hn2 q hq)
-  calc advantage (scheme p) p.limit {.direct, .sign, .verifier} q adversary
+  calc advantage (scheme p) p.limit {.direct, .signingRequests, .verifier} q adversary
       ≤ Pr{let r ← runWithRandomPermutation (forgeryGame (scheme p) adversary)}[
-          r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .sign ≤ q ∧
-            r.counts .signTarget ≤ p.limit] :=
+          r.won = true ∧ r.counts .direct ≤ q ∧ r.counts .signingRequests ≤ q ∧
+            r.counts .targetSigningRequests ≤ p.limit] :=
         prEvent_mono_of_support _ _ _ fun r _ hr ↦ by
           obtain ⟨hw, hwork, ht⟩ := hr
           simp only [QueryCounts.work] at hwork
@@ -205,7 +205,7 @@ theorem stronglyUnforgeable_signMode_of_muRom (p : Profile) {maxUsers bits : ℕ
 open Spec in
 /-- `stronglyUnforgeable_signMode_of_muRom` with the cost of the verification taken off the budget:
 an accepting verification makes exactly 920 calls of `π` (`Spec.verify_accept_calls`), so on a run
-won with work at most `q` in the mode `{direct, sign, verifier}` the adversary makes at most
+won with work at most `q` in the mode `{direct, signingRequests, verifier}` the adversary makes at most
 `q - 920` own calls of `π` and `π⁻¹` and at most `q - 920` signing requests, and for `q < 920` no
 run is won within the budget. The hypothesis on the bounds: the minimum of 1 and
 `ε n (q - 920)` plus the loss `usersCalls² / 2^509` (at `q - 920`) is at most `q · 2^-bits`, for
@@ -217,7 +217,7 @@ theorem stronglyUnforgeable_signMode_of_muRom_accept (p : Profile) {maxUsers bit
     (harith : ∀ n, 1 ≤ n → n ≤ maxUsers → ∀ q, 920 ≤ q →
       min 1 (ε n (q - 920) + ((usersCalls p.params n (q - 920) : ℕ) : ℝ≥0∞) ^ 2 / 2 ^ 509) ≤
         (q : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ ^ bits) :
-    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .sign, .verifier}
+    Model.StronglyUnforgeable (scheme p) maxUsers p.limit {.direct, .signingRequests, .verifier}
       bits := by
   intro n hn1 hn2 q _ adversary
   have hV : AcceptCost (scheme p) 920 := fun σ pk m sig ↦ verify_accept_calls p σ pk m sig
