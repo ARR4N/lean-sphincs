@@ -59,7 +59,10 @@ for up to `2^10`, `2^20`, `2^30` and `2^40` users in the counting mode `{direct,
 for every number of users up to the bound, every adversary and every `q ≥ 1`, the probability that
 the adversary forges for a user to which it made at most 130,687 signing requests, with its own
 calls of `π` and `π⁻¹`, its signing requests (for all users) and the calls of `π` of the final
-verification at most `q` in all, is at most `q · 2^-bits`. -/
+verification at most `q` in all, is at most `q · 2^-bits`.
+
+For one user, this gives 154 bits. `unforgeabilityStandardUsers` is stronger there: 159 bits, in the
+mode `{direct, verifier}`, which does not charge the signing requests. -/
 theorem multiUserUnforgeabilityStandardSignMode :
     StronglyUnforgeable (Spec.scheme .standard)
       (maxUsers := 2 ^ 10)
@@ -89,7 +92,10 @@ security for up to `2^10`, `2^20`, `2^30` and `2^40` users in the counting mode
 `{direct, sign, verifier}`: for every number of users up to the bound, every adversary and every
 `q ≥ 1`, the probability that the adversary forges for a user to which it made at most 33,981,680
 signing requests, with its own calls of `π` and `π⁻¹`, its signing requests (for all users) and the
-calls of `π` of the final verification at most `q` in all, is at most `q · 2^-bits`. -/
+calls of `π` of the final verification at most `q` in all, is at most `q · 2^-bits`.
+
+For one user, this gives 155 bits. `unforgeabilityAutomatedUsers` is stronger there: 159 bits, in
+the mode `{direct, verifier}`, which does not charge the signing requests. -/
 theorem multiUserUnforgeabilityAutomatedSignMode :
     StronglyUnforgeable (Spec.scheme .automated)
       (maxUsers := 2 ^ 10)

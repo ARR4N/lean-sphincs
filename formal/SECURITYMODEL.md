@@ -105,6 +105,79 @@ requests for the users of the other profile at no cost, and each of them costs t
 So it suffices to prove multi-user security for each profile separately, and a generic composition lemma, without
 complicating the underlying security proofs. This is a sketch: the composition lemma is not formalized yet.
 
+## Seed-recovery resistance
+
+`Model/SeedRecovery.lean` defines another security notion, and `Statements/SeedRecovery.lean` proves it for both
+profiles: seed-recovery resistance under chosen-message attacks. Its game is the SUF-CMA game for one user with a
+different goal. The game samples a seed and generates the key pair from it. The adversary gets the public key and
+can call `π`, `π⁻¹` and the signing oracle. At the end it outputs a candidate seed. It wins if key generation from
+the candidate gives the same public key; the candidate need not be the seed that the game sampled.
+
+It differs from strong unforgeability as follows:
+
+- **Users.** There is one user. The notion has no parameter for the number of users.
+- **Signing limits.** There is none: the adversary may make any number of signing requests, but the signer's calls
+  of `π` are charged to the adversary.
+- **What is counted.** The work is counted by the same kinds (`QueryKind`). The calls of `π` of the key generation
+  from the candidate are counted as `verifier`, since this is the game's final check.
+- **What is charged.** The theorems are in the counting mode `{direct, signer, verifier}`: `q` counts the
+  adversary's own calls of `π` and `π⁻¹`, the signer's calls of `π` over all signing requests, and the calls of the
+  final key generation. The key generation at the start of the game is not charged.
+- **The bound.** Bits of security are defined as for unforgeability, with the bound on the work as part of the
+  event: `k` bits means that for every adversary and every `q ≥ 1`, the probability of winning with work at most `q`
+  is at most `q / 2^k`.
+
+`seedRecoveryStandardUsers` and `seedRecoveryAutomatedUsers` give 236 bits for either profile.
+
+The notion is there for a future in which 159 bits of unforgeability are no longer enough. A user could then prove
+knowledge of a seed for its public key with a non-interactive argument of knowledge (a proof of seed), and the
+security of that proof reduces to this game: the statement is the public key, and a witness is any seed from which
+key generation gives it. We do not formalize proofs of seed or arguments of knowledge; the game is what such a
+construction would rely on.
+
+## Correctness and signing costs
+
+Two further notions have an adversary and a budget for its work: correctness (`Model/Correctness.lean`) and the
+cost of signing (`SignsWithin` in `Model/Costs.lean`). In both, as for unforgeability, the game does not restrict
+the adversary. It counts the adversary's work, and the budget is part of the event whose probability is bounded. An
+adversary may exceed the budget in some runs; those runs are not part of the event. For an adversary that stays
+within the budget on every run, the bound is on the probability that it succeeds, where success for the adversary
+means that signing fails or takes too many calls of `π`.
+
+### Correctness
+
+In the correctness game, the adversary calls `π` and `π⁻¹` and then chooses a seed and a message. The game generates
+the key pair from that seed, signs the message, and verifies the signature. Signing fails if the signer returns no
+signature or the verifier rejects the one it returns.
+
+- **What is counted and charged.** Only the adversary's own calls of `π` and `π⁻¹`. The calls of key generation, of
+  the signer and of the verifier are not charged to the adversary.
+- **The bound.** `Correct` takes a function `failure` in place of a number of bits: for every adversary and every
+  `q ≥ 1`, the probability that signing fails and the adversary made at most `q` calls is at most `failure q`.
+
+`correctness` (`Statements/Correctness.lean`) proves this with `failure q = q² / 2^436`, for either profile. For
+leanSPHINCS, a signature that the signer returns always verifies, so the bound is on the event that the signer
+returns none. This happens when one of its searches, for the randomizer or for the counter of one of the three
+WOTS+C signatures, reaches its limit of `2^32` attempts.
+
+### The cost of signing
+
+In the signing-cost game, the game samples a seed and generates the key pair from it. The adversary gets the public
+key, can call `π`, `π⁻¹` and the signing oracle, and outputs a message. The game then signs that message and counts
+the signer's calls of `π` for it. Signing is within `calls` if the signer returns a signature and makes at most
+`calls` calls.
+
+- **What is counted and charged.** There are two budgets, and both are part of the event: `q` for the adversary's
+  own calls of `π` and `π⁻¹`, and `maxSignings` for its signing requests. The signer's calls for those requests are
+  not charged to the adversary.
+- **The bound.** `SignsWithin` also takes a function `failure`: for every adversary and every `q`, the probability
+  that signing is not within `calls`, while the adversary made at most `q` calls and at most `maxSignings` signing
+  requests, is at most `failure q`.
+
+`signingCostStandardUsers` and `signingCostAutomatedUsers` (`Statements/Costs.lean`) prove this with
+`failure q = (q + 1) / 2^160`: within 355,857 calls after at most 130,687 signing requests for `standard`, and
+within 365,904 calls after at most 33,981,680 signing requests for `automated`.
+
 ## BUFF properties not covered
 We define and prove strong unforgeability but none of the [BUFF properties](https://eprint.iacr.org/2020/1525).
 We do not make any claims about security of the scheme with respect to such properties. For instance, an attacker can

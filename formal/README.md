@@ -5,7 +5,7 @@ To review the formally verified proofs, read the following three folders:
 | Folder | Content |
 |---|---|
 | [`Statements/`](Statements) | The high-level theorems (see below) of LeanSPHINCS. |
-| [`Model/`](Model) | The random permutation model, what a signature scheme is, correctness, strong unforgeability, the costs of the honest parties. |
+| [`Model/`](Model) | The random permutation model, what a signature scheme is, correctness, strong unforgeability, seed-recovery resistance, the costs of the honest parties; under `Model/Quantum/`, the quantum random permutation model and strong unforgeability against quantum adversaries. |
 | [`Scheme/`](Scheme) | The specification of leanSPHINCS, and the specs of Keccak-f, Keccak-256 and SHAKE256 (`Keccak.lean`, `Shake.lean`). |
 
 Reviewing `Statements/` and `Model/` shows that there is a scheme with the properties of the theorems. Reviewing
@@ -20,6 +20,15 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 - `multiUserUnforgeabilityStandardSignMode` and `multiUserUnforgeabilityAutomatedSignMode` (`Statements/Security.lean`):
   strong unforgeability for the multi-user setting: for up to `2^10`, `2^20`, `2^30` and `2^40` users (see
   [`SECURITYMODEL.md`](SECURITYMODEL.md) for more details).
+- `qrpmUnforgeabilityStandard`, `qrpmUnforgeabilityAutomated`, `multiUserQrpmUnforgeabilityStandard` and
+  `multiUserQrpmUnforgeabilityAutomated` (`Statements/QuantumSecurity.lean`): strong unforgeability against a quantum
+  adversary in the quantum random permutation model, for one user and for up to `2^40` users. Each gives an explicit
+  bound on the success probability in terms of the number `P` of queries per round and a budget `q`: the rounds of
+  queries for one user, and the rounds plus the signing requests for many users (see
+  [`SECURITYMODEL.md`](SECURITYMODEL.md) for the game).
+- `seedRecoveryStandardUsers` and `seedRecoveryAutomatedUsers` (`Statements/SeedRecovery.lean`): seed-recovery
+  resistance under chosen-message attacks in the random permutation model, at 236 bits, with no limit on signing
+  requests: an adversary cannot find a seed for a given public key.
 - `correctness` (`Statements/Correctness.lean`): for a seed and a message, the signer returns a valid signature, except
   with negligible probability.
 
@@ -39,7 +48,8 @@ Reviewing `Statements/` and `Model/` shows that there is a scheme with the prope
 ## Security model
 
 The security game (with several users), what it means that the notions are stated in the random permutation model,
-the definition of bits of security, the multi-user theorems and users of both profiles are explained in
+the definition of bits of security, the multi-user theorems, users of both profiles, seed-recovery resistance, the
+budgets of correctness and of the cost of signing, and the game for quantum adversaries are explained in
 [`SECURITYMODEL.md`](SECURITYMODEL.md).
 
 [`MODELING.md`](MODELING.md) has the guidelines for defining and stating security notions; contributors, human or
