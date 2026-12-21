@@ -1,5 +1,7 @@
 module
 
+public import Proof.Checkers.UnifiedFast2
+public import Proof.Certificates.H30.B20.UDataPrecomp
 public import Proof.Certificates.H30.B20.UDataEnv
 public import Proof.Certificates.H30.B20.UDataAux
 public import Proof.Certificates.H30.B20.UDataIvs20
@@ -12,10 +14,10 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 set_option Elab.async false
 
-theorem intervals_h30_b20_100_ok : intervals_h30_b20_100.all (checkIntervalFast 160 40 30 20 17 10 130687 envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20) = true := by decide +kernel
-theorem intervals_h30_b20_101_ok : intervals_h30_b20_101.all (checkIntervalFast 160 40 30 20 17 10 130687 envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20) = true := by decide +kernel
-theorem intervals_h30_b20_102_ok : intervals_h30_b20_102.all (checkIntervalFast 160 40 30 20 17 10 130687 envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20) = true := by decide +kernel
-theorem intervals_h30_b20_103_ok : intervals_h30_b20_103.all (checkIntervalFast 160 40 30 20 17 10 130687 envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20) = true := by decide +kernel
-theorem intervals_h30_b20_104_ok : intervals_h30_b20_104.all (checkIntervalFast 160 40 30 20 17 10 130687 envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20) = true := by decide +kernel
+theorem uivs_h30_b20_20_ok :
+    checkIntervalsFast3 160 40 30 20 17 130687 p0_160_30_17_10
+      envExc_h30_b20 envDelta_h30_b20 exactN6_h30_b20 fastAux_h30_b20 ivPrecomp_h30_b20
+      (intervals_h30_b20_100 ++ intervals_h30_b20_101 ++ intervals_h30_b20_102 ++ intervals_h30_b20_103 ++ intervals_h30_b20_104) = true := by
+  decide +kernel
 
 end leanSphincs.Security.Unified

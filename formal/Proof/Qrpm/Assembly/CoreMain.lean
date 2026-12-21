@@ -41,10 +41,9 @@ variable {M : Type} [Fintype M] [DecidableEq M]
 def toKeccak (φ : Equiv.Perm (X × Z)) : Permutation := keccakStateEquiv.permCongr.symm φ
 
 theorem rpmAction_toKeccak (φ : Equiv.Perm (X × Z)) : rpmAction (toKeccak φ) = rpmAct φ := by
-  have h : keccakStateEquiv.symm.trans ((toKeccak φ).trans keccakStateEquiv) = φ := by
-    rw [toKeccak]
-    exact keccakStateEquiv.permCongr.apply_symm_apply φ
-  rw [rpmAction, h]
+  have h : keccakStateEquiv.symm.trans ((toKeccak φ).trans keccakStateEquiv) = φ :=
+    Equiv.ext fun x => by simp [toKeccak]
+  exact congrArg rpmAct h
 
 /-- One permutation call of `toKeccak (spongePerm t π)` by reads. -/
 noncomputable def keccakRead (π : Equiv.Perm (X × Z)) (B : QReg) (s : KeccakState) :

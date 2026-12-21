@@ -41,6 +41,7 @@ public import Proof.Certificates.H30.B20.UData
 public import Proof.Certificates.H30.B20.UDataAux
 public import Proof.Certificates.H30.B20.UDataCands0
 public import Proof.Certificates.H30.B20.UDataEnv
+public import Proof.Certificates.H30.B20.UDataEnvFast
 public import Proof.Certificates.H30.B20.UDataExc0
 public import Proof.Certificates.H30.B20.UDataExc1
 public import Proof.Certificates.H30.B20.UDataExc2
@@ -85,6 +86,7 @@ public import Proof.Certificates.H30.B20.UDataIvs7
 public import Proof.Certificates.H30.B20.UDataIvs8
 public import Proof.Certificates.H30.B20.UDataIvs9
 public import Proof.Certificates.H30.B20.UDataNear
+public import Proof.Certificates.H30.B20.UDataPrecomp
 public import Proof.Certificates.H30.B20.UEnv
 public import Proof.Certificates.H30.B20.UExc0
 public import Proof.Certificates.H30.B20.UExc1
@@ -241,6 +243,7 @@ public import Proof.Certificates.H30.B30.UDataCands4
 public import Proof.Certificates.H30.B30.UDataCands5
 public import Proof.Certificates.H30.B30.UDataCands6
 public import Proof.Certificates.H30.B30.UDataEnv
+public import Proof.Certificates.H30.B30.UDataEnvFast
 public import Proof.Certificates.H30.B30.UDataExc0
 public import Proof.Certificates.H30.B30.UDataExc1
 public import Proof.Certificates.H30.B30.UDataExc10
@@ -293,6 +296,7 @@ public import Proof.Certificates.H30.B30.UDataIvs7
 public import Proof.Certificates.H30.B30.UDataIvs8
 public import Proof.Certificates.H30.B30.UDataIvs9
 public import Proof.Certificates.H30.B30.UDataNear
+public import Proof.Certificates.H30.B30.UDataPrecomp
 public import Proof.Certificates.H30.B30.UEnv
 public import Proof.Certificates.H30.B30.UExc0
 public import Proof.Certificates.H30.B30.UExc1
@@ -407,6 +411,8 @@ public import Proof.Checkers.Covers
 public import Proof.Checkers.Levels
 public import Proof.Checkers.Options
 public import Proof.Checkers.Unified
+public import Proof.Checkers.UnifiedFast
+public import Proof.Checkers.UnifiedFast2
 public import Proof.Classification.Accepted
 public import Proof.Classification.Chain
 public import Proof.Classification.Encoding

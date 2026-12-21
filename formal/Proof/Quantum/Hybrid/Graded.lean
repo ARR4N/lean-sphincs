@@ -1165,6 +1165,33 @@ theorem hwLab_sumKraus1 (L : Hw X Z) (m₀ : Finset S × M') (i : (recHwSpec X Z
   · rw [hwLab, eq_of_recKraus_ne_zero h]
     rfl
 
+private theorem readKrausH_apply_eq {M : Type} [Fintype M] [DecidableEq M]
+    (L : Hw X Z) (z : Z) (upd : M → Option X → M)
+    (r : Option X × M) (o j : Unit) (d' d : HwReg X Z M)
+    (h : d.2.1.1 z = (hwView d.2.1 L).1 z) :
+    ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausH z upd r) (o, d') (j, d) =
+      ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1H L z upd r) (o, d') (j, d) := by
+  simp only [kroneckerMap_apply, readKrausH, readKraus1H, clsKraus_apply]
+  rw [cellRead_congr h]
+
+private theorem readKrausK_apply_eq {M : Type} [Fintype M] [DecidableEq M]
+    (L : Hw X Z) (x : X) (upd : M → Option Z → M)
+    (r : Option Z × M) (o j : Unit) (d' d : HwReg X Z M)
+    (h : d.2.1.2.1 x = (hwView d.2.1 L).2.1 x) :
+    ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausK x upd r) (o, d') (j, d) =
+      ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1K L x upd r) (o, d') (j, d) := by
+  simp only [kroneckerMap_apply, readKrausK, readKraus1K, clsKraus_apply]
+  rw [cellRead_congr h]
+
+private theorem readKrausK'_apply_eq {M : Type} [Fintype M] [DecidableEq M]
+    (L : Hw X Z) (x : X) (upd : M → Option Z → M)
+    (r : Option Z × M) (o j : Unit) (d' d : HwReg X Z M)
+    (h : d.2.1.2.2 x = (hwView d.2.1 L).2.2 x) :
+    ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausK' x upd r) (o, d') (j, d) =
+      ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1K' L x upd r) (o, d') (j, d) := by
+  simp only [kroneckerMap_apply, readKrausK', readKraus1K', clsKraus_apply]
+  rw [cellRead_congr h]
+
 variable {Hh : Set Z} {Hk Hk' : Set X}
 
 /-- At a classical port, `runtimeR` and `runtime1R` agree outside the difference sets. -/
@@ -1181,25 +1208,19 @@ theorem sumKraus_eq_of_not_mem_readHidSet (L : Hw X Z) (m₀ : Finset S × M')
   · simp [extCls, hwCls] at hi
   · cases c with
     | readH z upd =>
-      change ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausH z upd r) (o, d') (j, d) =
-        ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1H L z upd r) (o, d') (j, d)
-      simp only [kroneckerMap_apply, readKrausH, readKraus1H, clsKraus_apply]
-      rw [cellRead_congr (w := d.2.1.1) (w' := (hwView d.2.1 L).1) (a := z)
-        (by simp only [hwView, hwView_or_eq (w := d.2.1.1) (a := z) hLh hd])]
+      simp only [sumKraus, kraus2, kraus1, hwReadKraus, hwReadKraus1]
+      exact readKrausH_apply_eq L z upd r o j d' d
+        (by simp only [hwView, hwView_or_eq (w := d.2.1.1) (a := z) hLh hd])
     | readK x upd =>
-      change ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausK x upd r) (o, d') (j, d) =
-        ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1K L x upd r) (o, d') (j, d)
-      simp only [kroneckerMap_apply, readKrausK, readKraus1K, clsKraus_apply]
-      rw [cellRead_congr (w := d.2.1.2.1) (w' := (hwView d.2.1 L).2.1) (a := x)
-        (by simp only [hwView, hwView_or_eq (w := d.2.1.2.1) (a := x) hLk hd])]
+      simp only [sumKraus, kraus2, kraus1, hwReadKraus, hwReadKraus1]
+      exact readKrausK_apply_eq L x upd r o j d' d
+        (by simp only [hwView, hwView_or_eq (w := d.2.1.2.1) (a := x) hLk hd])
     | readK' x upd =>
-      change ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKrausK' x upd r) (o, d') (j, d) =
-        ((1 : Matrix Unit Unit ℂ) ⊗ₖ readKraus1K' L x upd r) (o, d') (j, d)
-      simp only [kroneckerMap_apply, readKrausK', readKraus1K', clsKraus_apply]
-      rw [cellRead_congr (w := d.2.1.2.2) (w' := (hwView d.2.1 L).2.2) (a := x)
-        (by simp only [hwView, hwView_or_eq (w := d.2.1.2.2) (a := x) hLk' hd])]
-  · rfl
-  · rfl
+      simp only [sumKraus, kraus2, kraus1, hwReadKraus, hwReadKraus1]
+      exact readKrausK'_apply_eq L x upd r o j d' d
+        (by simp only [hwView, hwView_or_eq (w := d.2.1.2.2) (a := x) hLk' hd])
+  · simp only [sumKraus, kraus2, kraus1]
+  · simp only [sumKraus]
 
 omit [AddCommGroup X] [AddCommGroup Z] in
 /-- The initial state carries no hardwired cell. -/
