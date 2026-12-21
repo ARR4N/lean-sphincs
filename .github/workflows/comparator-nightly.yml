@@ -1,0 +1,71 @@
+name: Nightly Comparator
+
+on:
+  schedule:
+    # Run daily at 02:17 UTC (off the top of the hour to avoid cron congestion).
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      paranoid:
+        description: "Run `lake comparator --paranoid` (also runs bundled external kernels)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  comparator:
+    name: lake comparator
+    # Avoid queueing scheduled runs on forks that do not have the org's self-hosted runners.
+    if: github.event_name != 'schedule' || github.repository == 'ethereum/lean-sphincs'
+    # Scheduled and manual runs only execute trusted repository code, never fork PRs.
+    runs-on: ["self-hosted-ghr", "size-gigachungus-x64"]
+    timeout-minutes: 360
+    steps:
+      - name: Runner info
+        run: |
+          nproc
+          free -g
+          df -h
+          lscpu | grep -E 'Model name|MHz' || true
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Do not leave GITHUB_TOKEN credentials on disk where bwrap's `--ro-bind / /` can see them.
+          persist-credentials: false
+
+      - name: Ensure bubblewrap (bwrap) works
+        run: |
+          set -euo pipefail
+          if ! command -v bwrap >/dev/null 2>&1; then
+            sudo -n apt-get update -qq
+            sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends bubblewrap
+          fi
+          bwrap --version
+          # Fail fast if user namespaces / AppArmor block bwrap before spending time on `lake build`.
+          bwrap --ro-bind / / --unshare-all --die-with-parent --new-session -- true
+
+      - name: Build Lean workspace
+        uses: ./.github/actions/build-lean
+
+      - name: Run lake comparator
+        working-directory: formal
+        env:
+          PARANOID: ${{ inputs.paranoid }}
+        run: |
+          set -euo pipefail
+          cmd=(lake comparator)
+          if [ "${PARANOID:-false}" = "true" ]; then
+            cmd+=(--paranoid)
+          fi
+          if command -v /usr/bin/time >/dev/null 2>&1; then
+            /usr/bin/time -v "${cmd[@]}"
+          else
+            "${cmd[@]}"
+          fi
