@@ -141,52 +141,58 @@ theorem seedRecoveryAutomatedUsers :
 
 /-! ## Quantum strong unforgeability (QRPM SUF-CMA) -/
 
-theorem qrpmUnforgeabilityStandard (P q : ℕ) :
+theorem qrpmUnforgeabilityStandard (P d : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-      (maxUsers := 1) (width := P) (maxSignings := 130_687)
-      (countingMode := {.direct}) (q := q)
-      (((5400 * P * q ^ 2 + 3456 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
+      (maxUsers := 1) (width := P) (depth := d) (maxSignings := 130_687)
+      (countingMode := {.signingRequests}) (q := 130_687)
+      (((5400 * P * d ^ 2 + 3456 * P * d * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
     ∧
-    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 108 →
+    (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 108 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-        (maxUsers := 1) (width := P) (maxSignings := 130_687)
-        (countingMode := {.direct}) (q := q) (1 / 2)) :=
+        (maxUsers := 1) (width := P) (depth := d) (maxSignings := 130_687)
+        (countingMode := {.signingRequests}) (q := 130_687) (1 / 2)) :=
   sorry
 
-theorem qrpmUnforgeabilityAutomated (P q : ℕ) :
+theorem qrpmUnforgeabilityAutomated (P d : ℕ) :
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-      (maxUsers := 1) (width := P) (maxSignings := 33_981_680)
-      (countingMode := {.direct}) (q := q)
-      (((7776 * P * q ^ 2 + 3456 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
+      (maxUsers := 1) (width := P) (depth := d) (maxSignings := 33_981_680)
+      (countingMode := {.signingRequests}) (q := 33_981_680)
+      (((7776 * P * d ^ 2 + 3456 * P * d : ℕ) : ℝ≥0∞) / 2 ^ 160 + 3 / 2 ^ 56)
     ∧
-    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 107 →
+    (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 107 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-        (maxUsers := 1) (width := P) (maxSignings := 33_981_680)
-        (countingMode := {.direct}) (q := q) (1 / 2)) :=
+        (maxUsers := 1) (width := P) (depth := d) (maxSignings := 33_981_680)
+        (countingMode := {.signingRequests}) (q := 33_981_680) (1 / 2)) :=
   sorry
 
-theorem multiUserQrpmUnforgeabilityStandard (P q : ℕ) (hP : 1 ≤ P) :
+theorem multiUserQrpmUnforgeabilityStandard (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 130_687
+
     Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-      (countingMode := {.direct, .signingRequests}) (q := q)
-      (((3_994_101_571 * P * q ^ 2 + 155_526 * P * q * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
+      (((768_759_040 * P * d ^ 2 + 155_526 * P * d * 2 ^ 20 : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
-    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 91 →
+    (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 91 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .standard)
-        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 130_687)
-        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   sorry
 
-theorem multiUserQrpmUnforgeabilityAutomated (P q : ℕ) (hP : 1 ≤ P) :
+theorem multiUserQrpmUnforgeabilityAutomated (P d : ℕ) :
+    let maxUsers := 2 ^ 40
+    let maxSignings := 33_981_680
+
     Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-      (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-      (countingMode := {.direct, .signingRequests}) (q := q)
-      (((69_235_372 * P * q ^ 2 + 155_526 * P * q : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
+      (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+      (countingMode := {.signingRequests}) (q := maxUsers * maxSignings)
+      (((69_234_809 * P * d ^ 2 + 155_526 * P * d : ℕ) : ℝ≥0∞) / 2 ^ 160 + 1 / 2 ^ 12)
     ∧
-    (q ≤ 2 ^ 40 → P * q ≤ 2 ^ 94 →
+    (d ≤ 2 ^ 40 → P * d ≤ 2 ^ 94 →
       Model.Quantum.StronglyUnforgeable (Spec.scheme .automated)
-        (maxUsers := 2 ^ 40) (width := P) (maxSignings := 33_981_680)
-        (countingMode := {.direct, .signingRequests}) (q := q) (1 / 2)) :=
+        (maxUsers := maxUsers) (width := P) (depth := d) (maxSignings := maxSignings)
+        (countingMode := {.signingRequests}) (q := maxUsers * maxSignings) (1 / 2)) :=
   sorry
 
 end leanSphincs

@@ -6,8 +6,8 @@ public import Proof.Transfer.OneUser
 
 Two facts about `countedOracles` (`Model/SufCma.lean`): a run from a transcript `L` and counts `C`
 is the run from the empty transcript and zero counts, with `L` prepended and `C` added
-(`run_countedOracles_shift`); and the run never counts `targetSigningRequests`
-(`targetSigningRequests_eq_zero_of_mem_support`). -/
+(`run_countedOracles_shift`); and the run counts only `signingRequests`, `direct` and `signer`
+(`count_eq_zero_of_mem_support`). -/
 
 @[expose] public section
 
@@ -48,13 +48,15 @@ theorem run_countedOracles_shift {numUsers : ℕ} {α : Type} (secretKeys : Fin 
       funext z
       simp [add_assoc]
 
-/-- The adversary's phase never counts `targetSigningRequests`. -/
-theorem targetSigningRequests_eq_zero_of_mem_support {numUsers : ℕ} {α : Type}
+/-- The adversary's phase counts only `signingRequests`, `direct` and `signer`. -/
+theorem count_eq_zero_of_mem_support {numUsers : ℕ} {α : Type}
     (secretKeys : Fin numUsers → SK)
-    (oa : OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α) :
-    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C .targetSigningRequests = 0 →
+    (oa : OracleComp (RandomPermutationOracles + SigningOracle numUsers M Sig) α)
+    {kind : QueryKind} (h₁ : kind ≠ .signingRequests) (h₂ : kind ≠ .direct)
+    (h₃ : kind ≠ .signer) :
+    ∀ (L : QueryLog (SigningOracle numUsers M Sig)) (C : QueryCounts), C kind = 0 →
       ∀ z ∈ support ((simulateQ (countedOracles scheme secretKeys) oa).run (L, C)),
-        z.2.2 .targetSigningRequests = 0 := by
+        z.2.2 kind = 0 := by
   induction oa using OracleComp.inductionOn with
   | pure a =>
     intro L C hC z hz
@@ -66,9 +68,9 @@ theorem targetSigningRequests_eq_zero_of_mem_support {numUsers : ℕ} {α : Type
     rcases t with t | ⟨user, message⟩
     · rw [usersRun_query_bind_inl, mem_support_bind_iff] at hz
       obtain ⟨u, -, hz⟩ := hz
-      exact ih u _ _ (by simpa [QueryCounts.single] using hC) z hz
+      exact ih u _ _ (by simp [QueryCounts.single, h₂, hC]) z hz
     · rw [usersRun_query_bind_inr, mem_support_bind_iff] at hz
       obtain ⟨r, -, hz⟩ := hz
-      exact ih r.1 _ _ (by simp [QueryCounts.single, hC]) z hz
+      exact ih r.1 _ _ (by simp [QueryCounts.single, h₁, h₃, hC]) z hz
 
 end leanSphincs.QuantumSanity

@@ -25,10 +25,10 @@ private theorem endpoint (p : Profile) :
   · cases p <;> decide
   · cases p <;> decide +kernel
 
-theorem curve_depth40_half_coherent (p : Profile) {P q : ℕ}
-    (hq : q ≤ 2^40) (hw : P * q ≤ 2^depth40Exp p) :
-    curve p (2^40) q (2*P) q ≤ 1 / 2 := by
-  have hcap : q ≤ cap p (users 3) .perUser := hq.trans (by cases p <;> decide)
+theorem curve_depth40_half_coherent_separate (p : Profile) {P q B : ℕ}
+    (hB : B ≤ 2^40 * p.limit) (hq : q ≤ 2^40) (hw : P * q ≤ 2^depth40Exp p) :
+    curve p (2^40) B (2*P) q ≤ 1 / 2 := by
+  have hcap : B ≤ cap p (users 3) .perUser := hB
   have hwork : 2*P*q ≤ 2 * 2^(depth40Exp p - 40) * 2^40 := by
     rw [Nat.mul_assoc]
     exact (Nat.mul_le_mul_left 2 hw).trans (by cases p <;> decide)

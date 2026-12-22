@@ -127,34 +127,36 @@ private theorem bind_reply {A E : QReg} {α : Type} (e : A ≃ U × E) (answer :
     SubInstrument.frame_pure, SubInstrument.pure_bind]
 
 variable (p : Spec.Profile) (w : Multi.PermWorld n) (h : Multi.Honest n)
-  (sk : Fin n → Spec.SecretKey)
+  (sk : Fin n → Spec.SecretKey) (cost : Fin n → Req → ℕ)
   (hs : ∀ (A : QReg) (u : Fin n) (m : Req),
     (Model.Quantum.permutationRuntime P w.1).run₂ .instruments
-      (Model.Quantum.runClassical (B := A) ((Spec.scheme p).sign (sk u) m)) =
-        SubInstrument.pure ((h u).sign m))
+      (Model.Quantum.runClassical (B := A)
+        (Model.withQueryCost Model.permutationCallCost ((Spec.scheme p).sign (sk u) m))) =
+        SubInstrument.pure ((h u).sign m, cost u m))
 
 include hs in
 /-- The public game computes the signer on the held register, then restores the caller's
 layout. Together these implement exactly one signing port, even on an entangled input. -/
-private theorem translate_record {A : QReg} (x : Program n P A) (log : RawLog n) (calls : ℕ) :
+private theorem translate_record {A : QReg} (x : Program n P A) (log : RawLog n) (calls : ℕ)
+    (signerCalls : ℕ) :
     (Model.Quantum.permutationRuntime P w.1).run₂ .instruments
-        ((Model.Quantum.runAdversary.go (Spec.scheme p) sk x log calls).map pack) =
+        ((Model.Quantum.runAdversary.go (Spec.scheme p) sk x log calls signerCalls).map pack) =
       (proofRuntime P w h).run₂ .instruments (record x log calls) := by
-  induction x using IFreeM.inductionOn generalizing log calls with
+  induction x using IFreeM.inductionOn generalizing log calls signerCalls with
   | pure _ l =>
     rcases l with ⟨rfl, f⟩
     rfl
   | liftBind A c k ih =>
     let R := Model.Quantum.permutationRuntime P w.1
     let T := proofRuntime P w h
-    let next (b : _) (l : RawLog n) (d : ℕ) :=
-      (Model.Quantum.runAdversary.go (Spec.scheme p) sk (k b) l d).map pack
+    let next (b : _) (l : RawLog n) (d c : ℕ) :=
+      (Model.Quantum.runAdversary.go (Spec.scheme p) sk (k b) l d c).map pack
     rcases c with op | ⟨i | m, E, e⟩
-    · refine (R.run₂_primBind .instruments op (fun b ↦ next ⟨b⟩ log calls)).trans ?_
+    · refine (R.run₂_primBind .instruments op (fun b ↦ next ⟨b⟩ log calls signerCalls)).trans ?_
       refine Eq.trans ?_ (T.run₂_primBind .instruments op (fun b ↦ record (k ⟨b⟩) log calls)).symm
-      exact congrArg (DSubInstrument.bind _) (funext fun b ↦ ih ⟨b⟩ log calls)
+      exact congrArg (DSubInstrument.bind _) (funext fun b ↦ ih ⟨b⟩ log calls signerCalls)
     · refine (R.run₂_queryBind .instruments (.inl i) E e
-        (fun b ↦ next ⟨b⟩ log (calls + 1))).trans ?_
+        (fun b ↦ next ⟨b⟩ log (calls + 1) signerCalls)).trans ?_
       let layout := e.trans ((layerEquiv P).prodCongr (Equiv.refl E))
       have step : R.queryStep (.inl i) E e =
           (T.queryStep (.direct fun _ ↦ ()) E layout).bind fun _ ↦
@@ -166,7 +168,7 @@ private theorem translate_record {A : QReg} (x : Program n P A) (log : RawLog n)
       erw [step, SubInstrument.bind_assoc]
       refine congrArg (DSubInstrument.bind _) (funext fun b ↦ ?_)
       rw [QuantumRuntime.run₂_act_bind]
-      exact congrArg (DSubInstrument.bind _) (funext fun _ ↦ ih ⟨b⟩ log (calls + 1))
+      exact congrArg (DSubInstrument.bind _) (funext fun _ ↦ ih ⟨b⟩ log (calls + 1) signerCalls)
     · let answer := (h m.1).sign m.2
       have step : T.queryStep (.sign m.1 m.2) E e = (reply e answer).frame Unit :=
         sign_step (Multi.choicePermutations P w) (h m.1).sign m.2 E e
@@ -180,7 +182,7 @@ private theorem translate_record {A : QReg} (x : Program n P A) (log : RawLog n)
           (calls, log.length + 1))
       erw [T.run₂_queryBind .instruments (.sign m.1 m.2) E e, step, bind_reply]
       refine congrArg (DSubInstrument.bind _) (funext fun _ ↦ ?_)
-      have tail := ih ⟨answer⟩ (log ++ [(m, answer)]) calls
+      have tail := ih ⟨answer⟩ (log ++ [(m, answer)]) calls (signerCalls + cost m.1 m.2)
       rw [QuantumComp₂.map_eq_bind_pure] at tail
       refine tail.trans ?_
       simp only [record, List.map_append, List.length_append, List.length_singleton]
@@ -198,7 +200,7 @@ theorem run_eq (a : Model.Quantum.Adversary n P PK Req Spec.Bytes)
   let : MeasurableSpace (Run n) := ⊤
   let : MeasurableSpace (Multi.GameResult n) := ⊤
   let x := a (fun u ↦ (h u).pk)
-  have eq := translate_record p w h sk hs x [] 0
+  have eq := translate_record p w h sk cost hs x [] 0 0
   rw [QuantumRuntime.run₂_map] at eq
   have laws := congrArg (fun z : SubInstrument (Unit × Unit) (Unit × Unit) (Multi.GameResult n) ↦
     z.outcomeMeasure ((SubState.basis ()).prod (SubState.basis ())) E) eq
