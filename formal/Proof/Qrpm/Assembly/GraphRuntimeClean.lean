@@ -51,11 +51,5 @@ theorem cleanRun_le_runtimeWin (b : Adversary Ports) (w : Word × Table) :
     cleanRun m₀ p b w ≤ runtimeWin m₀ p b w :=
   avg_mono fun _ ↦ avg_mono fun _ ↦ flag_mul_le _ _
 
-/-- `FrozenEstimate` from a bound on the clean runtime-1 game of the graph signer. -/
-theorem frozenEstimate_of_cleanRun (h : ∀ q ≤ 2^65, ∀ b : Adversary Ports, Bounded b q p.limit →
-    avg (cleanRun m₀ p b) ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2^51)⁻¹)) :
-    FrozenEstimate p :=
-  frozenEstimate_of_clean p fun q hq b hb ↦
-    (avg_mono fun w ↦ cleanWin_le_cleanRun m₀ p b w).trans (h q hq b hb)
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime

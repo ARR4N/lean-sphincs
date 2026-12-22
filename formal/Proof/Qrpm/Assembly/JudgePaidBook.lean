@@ -46,26 +46,5 @@ theorem paid_le_of (B : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W m))
   judge_credit π p P T y f m₀ o B (contactJ (M := M) π p P T y f) hup hεtop hε htN Inv I hx ρ hs
     hg
 
-/-- **The paid part against the book event.** -/
-theorem paid_le (hπ : PermGood π 18) (t : SpongeKeys X Z) (j : @Journal p.params)
-    (d : Multiset (@Security.ForsPrice.View p.params))
-    (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop) (I : Store p M → Prop)
-    (o : Output)
-    (hx : letI := p.params
-      Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (Book.bad (M := M) π p P T y f t j d ∪ contactJ (M := M) π p P T y f)
-          Inv I Won 920 920 920)
-        (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
-    (ρ : SubState (U × Store p M))
-    (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
-      (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
-        compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic (2 ^ 72)) ρ.matrix) :
-    letI := p.params
-    paid π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) m₀ o ρ ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass (Book.bad (M := M) π p P T y f t j d) ρ)
-        (6 * Event.qrpmRate (2 ^ 79 + (2 ^ 79 - 1)) d * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12)
-        ((2 ^ 42)⁻¹) :=
-  paid_le_shadow π p P T y f m₀ hπ Inv I o hx ρ hs hg
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

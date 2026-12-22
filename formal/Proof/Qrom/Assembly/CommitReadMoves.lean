@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrom.Assembly.DeployMoves
-public import Proof.Qrom.Assembly.TrialScan
+public import Proof.Qrom.Assembly.TrialStep
 public import Proof.Quantum.StaticWave.Sector
 
 @[expose] public section
@@ -196,15 +196,6 @@ theorem RunsE.bind {T : Finset Z} {x : QComp (tmplSpec X Z S D M good) A B α}
   erw [realizeT_bind₂, run₂_bind]
   exact Moves.bind hx hk
 
-/-- **A realized read of a cell of `T` keeps the erased label.** -/
-theorem runsE_read (T : Finset Z) {z : Z} (hz : z ∈ T) (upd : M → Option X → M)
-    (f : Option X → α) :
-    RunsE m₀ v T (good := good) (readLiftQ good ((readCall (.readH z upd) B).map fun r ↦ f r.1))
-      id := by
-  unfold RunsE
-  rw [run_read]
-  exact (movesE_queryStep m₀ T _ B _ (moves_readStepE m₀ T hz _)).bind fun _ ↦
-    (MovesR.erase m₀ (moves_relabel_frame m₀ _) T (g' := id) fun _ ↦ rfl).bind fun _ ↦ moves_pure _ _
 
 end runtime
 
@@ -351,39 +342,6 @@ theorem keepsI_record (U : Finset S) (ℓ : B ≃ (recHwSpec X Z S M).In (.inr U
 variable {D : S → Type} [∀ s, Fintype (D s)] [∀ s, DecidableEq (D s)]
   {good : LazyProg X Z S D → Prop} (v : (s : S) → D s) {α : Type}
 
-/-- A realized read keeps the invariant. -/
-theorem keepsI_run_read (z : Z) (upd : M → Option X → M) (f : Option X → α) :
-    KeepsI T h ((runtimeR (X := X) (Z := Z) m₀).run₂ .instruments
-      (realizeT v (readLiftQ good ((readCall (.readH z upd) B).map fun r ↦ f r.1)))) := by
-  rw [run_read]
-  exact (keepsI_read m₀ T h z _ _).bind fun _ ↦ (keepsI_frame _).bind fun _ ↦ keepsI_pure _
-
-/-- **A read of a cell of `T` is deterministic under the invariant**: its branch at every outcome
-other than the value of `h` at the cell is zero. -/
-theorem read_branch_eq_zero {z : Z} (hz : z ∈ T) (upd : M → Option X → M) (f : Option X → α)
-    {a : α} (ha : f (some (h z)) ≠ a)
-    (ρ : Matrix (B × HwReg X Z (Finset S × M)) (B × HwReg X Z (Finset S × M)) ℂ)
-    (hρ : SecInv T h ρ) :
-    ((runtimeR (X := X) (Z := Z) m₀).run₂ .instruments
-      (realizeT v (readLiftQ good ((readCall (.readH z upd) B).map fun r ↦ f r.1)))).branch a ρ =
-      0 := by
-  rw [run_read]
-  erw [DSubInstrument.branch_bind_apply]
-  refine (tsum_congr fun r ↦ ?_).trans tsum_zero
-  by_cases hr : r.1 = some (h z)
-  · erw [DSubInstrument.branch_bind_apply]
-    refine (tsum_congr fun u ↦ ?_).trans tsum_zero
-    rw [hr, SubInstrument.branch_pure_of_ne (Ne.symm ha), LinearMap.zero_apply]
-  · have hfree : QuerySupportedOn (fun a : B × HwReg X Z (Finset S × M) ↦ a.2.2.1.1 z) {none} ρ :=
-      fun i j hij ↦ ⟨Set.mem_singleton_iff.mpr ((hρ.2 i j hij).1 z hz),
-        Set.mem_singleton_iff.mpr ((hρ.2 i j hij).2 z hz)⟩
-    have e := Sector.runtimeR_queryStep_readH_conj_secProj_eq_zero m₀ T h hz
-      (fun m o ↦ (m.1, upd m.2 o)) r hr B (readIn z (fun m o ↦ (m.1, upd m.2 o)) B) ρ hfree
-    rw [hρ.1] at e
-    change (DSubInstrument.branch _ a) (((runtimeR (X := X) (Z := Z) m₀).queryStep
-      (readPort z fun m o ↦ (m.1, upd m.2 o)) B (readIn z (fun m o ↦ (m.1, upd m.2 o)) B)).branch
-        r ρ) = 0
-    rw [e, map_zero]
 
 end calls
 

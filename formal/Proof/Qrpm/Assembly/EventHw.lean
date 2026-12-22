@@ -235,23 +235,6 @@ theorem card_targetBad_updateH_le_of_tgt [DecidableEq Y] {tgt : List X → Optio
     fun _ _ _ _ he ↦ add_left_cancel he).trans (hF s0 y0 hs0)
 
 open scoped Classical in
-/-- `freshBound_targetBad` with fiber bounds at the targets only. -/
-theorem freshBound_targetBad_of_tgt [DecidableEq Y] {tgt : List X → Option Y} {G F : ℕ}
-    (hπ : PermGood π G)
-    (hF : ∀ t y, tgt t = some y → (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (T : ℕ) :
-    FreshBound (TargetBad π out tgt) T (preimageRateBound (X := X) (Z := Z) T G F) where
-  h D hD _ _ _ z hz := by
-    refine le_trans ?_ (le_max_left _ _)
-    gcongr
-    exact_mod_cast card_targetBad_updateH_le_of_tgt hF hD hz
-  k D hD _ hk hk' x hx := by
-    refine le_trans ?_ ((le_max_left _ _).trans (le_max_right _ _))
-    gcongr
-    exact_mod_cast card_targetBad_updateK_le hπ hD hk.le hk'.le hx
-  k' D hD hh hk hk' x hx := by
-    refine le_trans ?_ ((le_max_right _ _).trans (le_max_right _ _))
-    gcongr
-    exact_mod_cast card_targetBad_updateK'_le hπ hD hh.le hk.le hk'.le hx
 
 variable (π out) in
 /-- **A target event of the hardwired register**: at most `N` hardwired cells per function, and
@@ -266,11 +249,6 @@ theorem mem_hwTargetBad_iff {D : DbReg X Z} {W : Hw X Z} {m : M} :
       dbGrade W ≤ N ∧ union W D ∈ TargetBad π out (tgt W m) :=
   Iff.rfl
 
-/-- The start without hardwired cells is outside the event. -/
-theorem empty_not_mem_hwTargetBad (m : M) :
-    ((Database.empty, Database.empty, Database.empty), hwEmpty X Z, m) ∉
-      HwTargetBad π out tgt N :=
-  fun h ↦ not_mem_targetBad_emptyDbs h.2
 
 /-- **Every slice is upward closed**: a filled database cell is shadowed by a hardwired cell or
 fills the union's cell. -/
@@ -285,85 +263,6 @@ theorem upClosed_slice_hwTargetBad (W : Hw X Z) (m : M) :
   k' D hD x u hx := ⟨hD.1, TargetBad.mono (extendsAll_union W (D := (D.h, D.k, D.k'))
     (D' := (D.h, D.k, Function.update D.k' x (some u))) (fun _ _ h ↦ h)
     (fun _ _ h ↦ h) fun _ _ h ↦ update_some_of_none hx h) hD.2⟩
-
-open scoped Classical in
-/-- **The fresh bound of every slice** below `T` database entries, with fiber bounds at the
-targets only: the rates of `preimageRateBound` for the union, which has fewer than `N + T` entries
-per function. -/
-theorem freshBound_slice_hwTargetBad_of_tgt [DecidableEq Y]
-    [DecidablePred (· ∈ HwTargetBad π out tgt N)] {G F : ℕ} (hπ : PermGood π G)
-    (hF : ∀ W m t y, tgt W m t = some y → (Finset.univ.filter fun x ↦ out x = y).card ≤ F)
-    (T : ℕ) (W : Hw X Z) (m : M) :
-    FreshBound (slice (HwTargetBad π out tgt N) W m) T
-      (preimageRateBound (X := X) (Z := Z) (N + T) G F) := by
-  have fb := freshBound_targetBad_of_tgt (tgt := tgt W m) hπ (hF W m) (N + T)
-  by_cases hN : dbGrade W ≤ N
-  swap
-  · have hE : ∀ D, D ∉ slice (HwTargetBad π out tgt N) W m := fun D hD ↦ hN hD.1
-    refine ⟨fun D _ _ _ _ z _ ↦ ?_, fun D _ _ _ _ x _ ↦ ?_, fun D _ _ _ _ x _ ↦ ?_⟩ <;>
-    · rw [Finset.filter_false_of_mem fun u _ ↦ hE _]
-      simp
-  have hWh : W.1.size ≤ N := by simp only [dbGrade] at hN; omega
-  have hWk : W.2.1.size ≤ N := by simp only [dbGrade] at hN; omega
-  have hWk' : W.2.2.size ≤ N := by simp only [dbGrade] at hN; omega
-  refine ⟨fun D hD hh hk hk' z hz ↦ ?_, fun D hD hh hk hk' x hx ↦ ?_, fun D hD hh hk hk' x hx ↦ ?_⟩
-  · have hU : union W (D.h, D.k, D.k') ∉ TargetBad π out (tgt W m) := fun h ↦ hD ⟨hN, h⟩
-    rcases hWz : W.1 z with _ | w
-    · have hUz : (union W (D.h, D.k, D.k')).h z = none := by
-        change (W.1 z).or (D.h z) = none
-        rw [hWz, hz]
-        rfl
-      refine le_trans (ENNReal.div_le_div_right (Nat.cast_le.2
-        (Finset.card_le_card fun u hu ↦ ?_)) _) (fb.h _ hU ((size_or_le W.1 D.h).trans_lt
-          (by omega)) ((size_or_le W.2.1 D.k).trans_lt (by omega))
-          ((size_or_le W.2.2 D.k').trans_lt (by omega)) z hUz)
-      have h2 : union W (Function.update D.h z (some u), D.k, D.k') ∈
-          TargetBad π out (tgt W m) := (Finset.mem_filter.1 hu).2.2
-      rw [union_updateH W hWz] at h2
-      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h2⟩
-    · rw [Finset.filter_false_of_mem fun u _ hu ↦ hU ?_]
-      · simp
-      have h2 : union W (Function.update D.h z (some u), D.k, D.k') ∈
-          TargetBad π out (tgt W m) := hu.2
-      rwa [union_updateH_of_hw W hWz] at h2
-  · have hU : union W (D.h, D.k, D.k') ∉ TargetBad π out (tgt W m) := fun h ↦ hD ⟨hN, h⟩
-    rcases hWx : W.2.1 x with _ | w
-    · have hUx : (union W (D.h, D.k, D.k')).k x = none := by
-        change (W.2.1 x).or (D.k x) = none
-        rw [hWx, hx]
-        rfl
-      refine le_trans (ENNReal.div_le_div_right (Nat.cast_le.2
-        (Finset.card_le_card fun u hu ↦ ?_)) _) (fb.k _ hU ((size_or_le W.1 D.h).trans_lt
-          (by omega)) ((size_or_le W.2.1 D.k).trans_lt (by omega))
-          ((size_or_le W.2.2 D.k').trans_lt (by omega)) x hUx)
-      have h2 : union W (D.h, Function.update D.k x (some u), D.k') ∈
-          TargetBad π out (tgt W m) := (Finset.mem_filter.1 hu).2.2
-      rw [union_updateK W hWx] at h2
-      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h2⟩
-    · rw [Finset.filter_false_of_mem fun u _ hu ↦ hU ?_]
-      · simp
-      have h2 : union W (D.h, Function.update D.k x (some u), D.k') ∈
-          TargetBad π out (tgt W m) := hu.2
-      rwa [union_updateK_of_hw W hWx] at h2
-  · have hU : union W (D.h, D.k, D.k') ∉ TargetBad π out (tgt W m) := fun h ↦ hD ⟨hN, h⟩
-    rcases hWx : W.2.2 x with _ | w
-    · have hUx : (union W (D.h, D.k, D.k')).k' x = none := by
-        change (W.2.2 x).or (D.k' x) = none
-        rw [hWx, hx]
-        rfl
-      refine le_trans (ENNReal.div_le_div_right (Nat.cast_le.2
-        (Finset.card_le_card fun u hu ↦ ?_)) _) (fb.k' _ hU ((size_or_le W.1 D.h).trans_lt
-          (by omega)) ((size_or_le W.2.1 D.k).trans_lt (by omega))
-          ((size_or_le W.2.2 D.k').trans_lt (by omega)) x hUx)
-      have h2 : union W (D.h, D.k, Function.update D.k' x (some u)) ∈
-          TargetBad π out (tgt W m) := (Finset.mem_filter.1 hu).2.2
-      rw [union_updateK' W hWx] at h2
-      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h2⟩
-    · rw [Finset.filter_false_of_mem fun u _ hu ↦ hU ?_]
-      · simp
-      have h2 : union W (D.h, D.k, Function.update D.k' x (some u)) ∈
-          TargetBad π out (tgt W m) := hu.2
-      rwa [union_updateK'_of_hw W hWx] at h2
 
 end Generic
 

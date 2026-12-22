@@ -32,6 +32,9 @@ namespace leanSphincs.QuantumGame.Parallel
 
 open _root_.Quantum _root_.Quantum.QuantumComp IPFunctor
 
+abbrev wiresOf (Z X : Type) [Fintype Z] [DecidableEq Z] [Fintype X] [DecidableEq X] : Unit → QReg :=
+  fun _ ↦ QReg.of (Z × X)
+
 variable {I : Type} {P : ℕ} {R : I → QReg}
 
 /-! ## The expansion of a program -/

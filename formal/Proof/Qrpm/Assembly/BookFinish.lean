@@ -23,7 +23,6 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (price : Multiset (@ForsPrice.View p.params) → ℝ≥0∞) (v : ℝ≥0∞) (C : ℕ) (room : ℕ → ℕ)
 
 local notation "I₀" => ((∅ : Finset (@Paths.Joint.Coord p.params)), m₀)
-local notation "Ac" => account (M := M) π p P T y f t
 local notation "Aw" => accountWith (M := M) π p P T y f t B price v C room
 
 noncomputable def finish (F : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞)
@@ -103,21 +102,5 @@ theorem finish_boundWith (hB : Laws (M := M) π p P T y t B)
   exact fun τ hτ hgτ ↦
     hcont o j' τ ⟨hfit, L, hsav, ⟨hl, _, space_finishAt p C n (room q) s hn, hgτ⟩, hτ⟩
 
-/-- Both fresh and repeated requests end with exactly this deterministic continuation.
-The journal grows only for fresh requests. The physical batch set is compared extensionally. -/
-theorem finish_bound (hp : Prepared π p P T y f t) (hF : ∀ r, Payoff (F r))
-    {l : Log} {mo : Memo} {n q s : ℕ} (hn : n + q + calls p (s+1) ≤ 2^72)
-    (hcont : ∀ r j σ, Valid π p P T y f t j (l ++ [(m,r)]) mo q s (A := QReg.of (U × E)) σ →
-      F r σ ^ (2⁻¹ : ℝ) ≤ (Ac).bound (A := QReg.of (U × E)) j q s σ)
-    {j j' : @Journal p.params} {L : List Trial.Call} {tr : List (Base × HashOutput)}
-    (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j'
-      (l ++ [(m,responseR π p P T y f t tr)]) mo)
-    (hb : letI := p.params; ∀ g, g ∈ DeployTrial.push π p P T y f t j.batches tr ↔ g ∈ j'.batches)
-    (hsav : Saved π p P T y f j' L) (hl : L.length + s * limit p ≤ 2^37)
-    {ρ : SubState (A × Store p M)} (hs : letI := p.params; State π p P T y f t j.batches L ρ)
-    (hg : Trial.Graded π p (material p P T) y f (n + 3 * limit p) ρ) :
-    finish π p P T y f us m₀ m e F tr ρ ^ (2⁻¹ : ℝ) ≤ (Ac).bound j' q s ρ :=
-  finish_boundWith π p P T y f t us m₀ m e (bad π p P T y f t) _ _ _ id
-    (laws_bad π p P T y f t) hp hF hn hcont hfit hb hsav hl hs hg
 
 end leanSphincs.QuantumGame.Qrpm.Book

@@ -1,5 +1,7 @@
 module
 
+public import Proof.Qrpm.Assembly.MassAssembly
+
 public import Proof.Qrpm.Parallel.Transfer
 public import Proof.Qrpm.Assembly.SingleBound
 

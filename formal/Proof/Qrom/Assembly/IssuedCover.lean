@@ -1,6 +1,6 @@
 module
 
-public import Proof.Qrom.Assembly.Install
+public import Proof.Quantum.StaticWave.Issued
 public import Proof.Qrom.Assembly.Coordinates
 
 @[expose] public section
@@ -95,31 +95,6 @@ theorem inl_mem_Seen_of_issued {g : Batch} (hg : g ∈ bs) {s : Graph.Act} (hs :
 
 variable (sur : Fin maxLayerHeight → Digest)
 
-theorem label_need_subset {g : Batch} (hg : g ∈ bs) {c : Position} (hc : exposed g c) :
-    (label sur c).need ⊆ Seen hsb bs := by
-  intro u hu
-  unfold label at hu
-  split at hu
-  · obtain rfl := Finset.mem_singleton.mp hu
-    exact inl_mem_Seen.mpr ⟨g, hg, hc⟩
-  · exact absurd hu (Finset.notMem_empty u)
-
-theorem positions_subset {g : Batch} (hg : g ∈ bs) {A : Finset Position}
-    (hA : ∀ c ∈ A, exposed g c) :
-    (secretReader hsb (label sur)).positions A ⊆ Seen hsb bs :=
-  Finset.biUnion_subset.mpr fun c hc ↦ label_need_subset sur hg (hA c hc)
-
-/-- **The payload of an issued row is seen**: its children are exposed by the same batch and its
-keyed word is keyed by an issued position. -/
-theorem payload_need_subset (A : PublicParameter) {g : Batch} (hg : g ∈ bs) {s : Position}
-    (hs : issued g s) : ((secretReader hsb (label sur)).payload A s).need ⊆ Seen hsb bs := by
-  change (secretReader hsb (label sur)).positions s.children.toFinset ∪
-    (secretReader hsb (label sur)).secretNeed s ⊆ _
-  refine Finset.union_subset
-    (positions_subset sur hg fun c hc ↦ exposed_children hs (List.mem_toFinset.mp hc)) ?_
-  intro u hu
-  obtain ⟨c, hc, rfl⟩ := (secretNeed_iff hsb (label sur) s u).mp hu
-  exact inr_mem_Seen.mpr (.inr ⟨g, hg, s, hs, hc⟩)
 
 theorem exposed_treePosition (l : Layer) (t : TreeIndex) :
     ∀ (n : ℕ) (h : n ≤ maxLayerHeight) (i : LeafIndex),
@@ -127,28 +102,6 @@ theorem exposed_treePosition (l : Layer) (t : TreeIndex) :
   | 0, _, _ => trivial
   | _ + 1, _, _ => trivial
 
-theorem initial_need_subset (hb : none ∈ bs) :
-    (secretReader hsb (label sur)).plan.initial.need ⊆ Seen hsb bs :=
-  label_need_subset sur hb (exposed_treePosition _ _ _ _ _)
-
-theorem messages_need_subset (hb : none ∈ bs) (i : Index) :
-    ((secretReader hsb (label sur)).plan.messages i).need ⊆ Seen hsb bs :=
-  positions_subset sur hb fun _ hc ↦ exposed_words hc
-
-/-- **The opening is seen after its batch**: its labels are exposed by the batch and its keys
-are keyed by positions the batch issues. -/
-theorem opening_need_subset {a : Cell} {f : Found} (hg : some (a, f) ∈ bs) :
-    ((secretReader hsb (label sur)).plan.opening a f).need ⊆ Seen hsb bs := by
-  refine Finset.union_subset (Finset.union_subset
-    (positions_subset sur hg fun _ hc ↦ exposed_opening hc) ?_) ?_
-  · intro u hu
-    obtain ⟨l, j, hj, rfl⟩ := (mem_chainKeys hsb (label sur) _ _ u).mp hu
-    refine inr_mem_Seen.mpr (.inr ⟨_, hg, .chain l (treeIndexAt (ix a) l) (leafIndexAt (ix a) l) j
-      ⟨0, by have := two_le_chainLength; omega⟩, ⟨rfl, rfl, hj.le⟩, ?_⟩)
-    simp [locOf]
-  · intro u hu
-    obtain ⟨κ, rfl⟩ := (mem_leafKeys hsb (label sur) _ _ u).mp hu
-    exact inr_mem_Seen.mpr (.inr ⟨_, hg, .fleaf (ix a) κ (chosen a κ), ⟨rfl, rfl⟩, rfl⟩)
 
 end seen
 
@@ -165,36 +118,6 @@ theorem boundary_need_subset {bs : List (@Batch p.params)} :
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hu
   exact inr_mem_Seen.mpr (.inl (surSlot_eq p).symm)
 
-/-- **The installed rows are seen**: each row of an installed batch has a seen payload and
-response. -/
-theorem install_needs {bs : List (@Batch p.params)} {g : @Batch p.params} (hg : g ∈ bs)
-    {s : @Graph.Act p.params} (hs : letI := p.params; s ∈ batchRows Subtype.val g) :
-    letI := p.params
-    ((reader p P T).payload (par p P T) s.val).need ⊆ Seen (shakeBytes_profile p) bs ∧
-      Sum.inl s ∈ Seen (shakeBytes_profile p) bs := by
-  let _ := p.params
-  have hi := mem_batchRows.mp hs
-  exact ⟨payload_need_subset _ _ hg hi, inl_mem_Seen_of_issued hg hi⟩
-
-theorem schedule_initial_need {bs : List (@Batch p.params)} (hb : none ∈ bs) :
-    letI := p.params
-    (schedule p P T).initial.need ⊆ Seen (shakeBytes_profile p) bs := by
-  let _ := p.params
-  exact initial_need_subset _ hb
-
-theorem schedule_messages_need {bs : List (@Batch p.params)} (hb : none ∈ bs)
-    (i : @Index p.params) :
-    letI := p.params
-    ((schedule p P T).messages i).need ⊆ Seen (shakeBytes_profile p) bs := by
-  let _ := p.params
-  exact messages_need_subset _ hb i
-
-theorem schedule_opening_need {bs : List (@Batch p.params)} {a : Cell}
-    {f : @Found p.params} (hg : some (a, f) ∈ bs) :
-    letI := p.params
-    ((schedule p P T).opening a f).need ⊆ Seen (shakeBytes_profile p) bs := by
-  let _ := p.params
-  exact opening_need_subset _ hg
 
 end leanSphincs.QuantumGame.Qrom.Assembly.Staged
 

@@ -1,8 +1,7 @@
 module
 
 public import Proof.Quantum.StaticWave.WotsTables
-public import Proof.Quantum.Truncation.Qrom
-public import Proof.Quantum.Truncation.Qrpm
+public import Proof.Quantum.Selection.Keccak
 public import Proof.Qrom.Simulate
 public import Proof.Qrpm.Material
 public import Proof.Quantum.Games.Observe
@@ -70,46 +69,12 @@ theorem avg_flag_eq_prob {T : Type} [Fintype T] [SampleableType T] (E : T → Pr
 
 /-! ### QROM -/
 
-/-- The honest Keccak-256 of the QROM private game is the XOR digest table. -/
-theorem keccakTable_qrom [Params] (H : Qrom.Digests) :
-    keccakTable (Qrom.publicH H) = Selection.xorTable H := by
-  funext x
-  show ofBytesLE 32 (bytesLE 32 ((bitsEquiv 256).symm (H (address x)))) = _
-  rw [ofBytesLE_bytesLE]
-  rfl
-
-/-- **The QROM WOTS+C cutoff at the private material**: a union over the active keys of the
-fresh-cell estimate, for every `P, T`. -/
-theorem prob_bad_qrom (p : Profile) (P : Word) (T : Table) [SampleableType Qrom.Digests] :
-    Pr{let H ← $ᵗ Qrom.Digests}[Bad p (Qrom.publicH H) P T] ≤
-      (letI := p.params;
-        (Selection.keyBound : ℝ≥0∞) * ((2047 : ℝ≥0∞) / 2048) ^ Selection.selectionCutoff) := by
-  let _ := p.params
-  let _ : ShakeTable := ⟨shakeTable P T⟩
-  have h := Selection.prob_not_wotsGood_xor (Truncation.fixedParameter privSeed) privSeed
-  simp only [Bad, keccakTable_qrom]
-  exact h
-
-theorem qrom_avg_bad_le (p : Profile) (P : Word) (T : Table) :
-    avg (fun H : Qrom.Digests ↦ flag (Bad p (Qrom.publicH H) P T)) ≤ qromWotsLoss p := by
-  let _ := SampleableType.ofFintype Qrom.Digests
-  rw [avg_flag_eq_prob]
-  refine (prob_bad_qrom p P T).trans ?_
-  cases p
-  · exact Selection.standard_bound
-  · exact Selection.automated_bound
 
 /-- The WOTS+C failure of the QROM private material. -/
 noncomputable def qromWotsBad (p : Profile) : ℝ≥0∞ :=
   avg fun H : Qrom.Digests ↦ avg fun P : Word ↦ avg fun T : Table ↦
     flag (Bad p (Qrom.publicH H) P T)
 
-theorem qromWotsBad_le (p : Profile) : qromWotsBad p ≤ qromWotsLoss p := by
-  unfold qromWotsBad
-  rw [avg_comm]
-  refine avg_le fun P ↦ ?_
-  rw [avg_comm]
-  exact avg_le fun T ↦ qrom_avg_bad_le p P T
 
 /-- **The QROM private win, masked**: off the WOTS+C bad event, plus its probability. -/
 theorem qrom_privateWin_le (p : Profile) (b : Adversary Qrom.OnlyH) :

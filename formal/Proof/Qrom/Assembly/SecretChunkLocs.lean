@@ -1,6 +1,7 @@
 module
 
 public import Proof.Qrom.Assembly.SecretChunks
+public import Proof.Qrom.Assembly.GraphHonest
 public import Proof.Qrom.Assembly.HiddenHit
 public import Proof.Quantum.StaticWave.WotsTables
 
@@ -351,28 +352,6 @@ theorem keyedRead_slice (hsb : shakeBytes = 20480) (T : Private.Table) {s : Posi
   obtain ⟨c, hc, rfl, rfl⟩ := locOf_of_keyedRead hsb h
   exact ⟨c, hc, (split_toList T c.1 c.2).symm⟩
 
-/-- **The cell of a keyed position carries the word of its location** (`HiddenHit.keyedRead_mem`),
-at any SHAKE table of the private expansion. -/
-theorem locOf_mem [ShakeTable] (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 20480)
-    (hsh : ∀ x, bytesLE shakeBytes (ShakeTable.fn x) = Private.expansion P Private.zeros T x 20480)
-    (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
-    (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {c : Loc}
-    (h : locOf hsb s.1 = some c) :
-    (split T c).toList =
-      slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell s v) 0 :=
-  (split_toList T c.1 c.2).trans
-    (@keyedRead_mem _ _ P T hsb hsh f par seed sur v s _ _ (keyedRead_of_locOf hsb h))
-
-/-- `locOf_mem` at the proofs' SHAKE table `StaticWave.Wots.shakeTable P T`. -/
-theorem locOf_mem_shakeTable (P : Private.Word) (T : Private.Table) (hsb : shakeBytes = 20480)
-    (f : QueryImpl HashSpec Id) (par : PublicParameter) (seed : MasterSeed)
-    (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse) (s : Act) {c : Loc}
-    (h : locOf hsb s.1 = some c) :
-    letI : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
-    (split T c).toList =
-      slotBytes ((Graph.table par (otsSecrets f par seed) (ftsSecrets f par seed) sur).cell s v) 0 :=
-  letI : ShakeTable := ⟨StaticWave.Wots.shakeTable P T⟩
-  locOf_mem P T hsb (shakeTable_bytes P T hsb) f par seed sur v s h
 
 /-- **Distinct keyed positions read distinct locations.** -/
 theorem locOf_injective (hsb : shakeBytes = 20480) {s s' : Position} {c : Loc}

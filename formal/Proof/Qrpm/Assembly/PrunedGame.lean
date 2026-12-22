@@ -26,10 +26,6 @@ noncomputable def prunedWin (b : Adversary Ports) : ℝ≥0∞ :=
 noncomputable def scanAmp (q : ℕ) : ℝ≥0∞ :=
   p.limit * Grades.priorRate (108*q + 2^53) (limit p) ^ (2⁻¹ : ℝ)
 
-theorem scanAmp_le (q : ℕ) : scanAmp p q ≤ (Curves.Qrpm.budget p q).scan := by
-  change scanAmp p q ≤ Grades.priorBudget p.limit (108*q + 2^53) (limit p)
-  unfold scanAmp Grades.priorBudget
-  exact mul_le_mul_right (Compare.root_mono (le_mul_of_one_le_left' (by norm_num : (1 : ℝ≥0∞) ≤ 4))) _
 
 theorem combine {ι : Type} [Fintype ι] [Nonempty ι] (f g bad : ι → ℝ≥0∞) (c : ℝ≥0∞)
     (h : ∀ i, f i ≤ (g i ^ (2⁻¹ : ℝ) + c)^2 + bad i) :

@@ -1,6 +1,6 @@
 module
 
-public import Proof.Quantum.Curves.Static
+public import Proof.Quantum.Stopped.GradesBudget
 public import Proof.Quantum.Bounds.Parallel
 
 @[expose] public section

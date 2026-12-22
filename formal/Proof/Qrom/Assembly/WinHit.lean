@@ -1,6 +1,8 @@
 module
 
-public import Proof.Qrom.Assembly.WinHitWired
+public import Proof.Quantum.Classification.Event
+public import Proof.Quantum.Codec.Rom
+public import Proof.Quantum.Fibers.Price
 public import Proof.Qrom.Assembly.EventEnc
 public import Proof.Scheme.Recovery
 public import Proof.Quantum.Selection.Trials
@@ -143,9 +145,6 @@ def SelSound [ShakeTable] (f : QueryImpl HashSpec Id) (P : PublicParameter) (see
     (sel : SelMem) : Prop :=
   ∀ K, sel K = none ∨ sel K = honestSel P f K (keyMessageValue f P seed K)
 
-/-- The register holds the cell of the input `x`. -/
-def HeldIn {M : Type} (s : RomReg Address DigestResponse M) (x : HashInput) : Prop :=
-  (unionH s (address x)).isSome
 
 variable [ShakeTable] (f : QueryImpl HashSpec Id) (pk : PublicKey) (seed : MasterSeed)
   (message : Message) (signature : Signature)
@@ -163,26 +162,6 @@ def UnrecordedMatch (sel : SelMem) : Prop :=
       (canonicalMessage f pk.parameter seed (index f pk message signature) lay)
       (trace f pk message signature)
 
-/-- **A held hidden predecessor**: at a landed key of the forgery the register holds the chain input
-of an honest chain value strictly below the canonical word (never disclosed by the key's
-signatures). -/
-def HiddenPredHeld {M : Type} (s : RomReg Address DigestResponse M) : Prop :=
-  Landed (index f pk message signature) ∧ ∃ (lay : Layer) (i : ChainIndex) (step : ChainStep),
-    step.val < (chosenWord f pk.parameter seed (index f pk message signature) lay i).val ∧
-    HeldIn s (tweakableHashInput pk.parameter
-      (.chain lay (keyTree (index f pk message signature) lay)
-        (keyLeaf (index f pk message signature) lay) i step)
-      (bytesLE hashBytes (Chain.honestChain f pk.parameter lay
-        (keyTree (index f pk message signature) lay) (keyLeaf (index f pk message signature) lay) i
-        (Completeness.otsSecret f pk.parameter lay (keyTree (index f pk message signature) lay)
-          (keyLeaf (index f pk message signature) lay) seed i) step.val)))
-
-/-- **A held hidden FORS secret**: the register holds the leaf input of an honest FORS secret that
-the disclosures `D` do not reveal. -/
-def HiddenForsHeld {M : Type} (D : Disclosures) (s : RomReg Address DigestResponse M) : Prop :=
-  ∃ (i : Index) (κ : FTree) (l : FLeaf), l ∉ D i κ ∧
-    HeldIn s (tweakableHashInput pk.parameter (.forsLeaf i κ l)
-      (bytesLE hashBytes (Completeness.forsSecretValue f pk.parameter i κ seed l)))
 
 /-- The selection memory of the signed keys: the honest selection of every key on the path of a
 signature of the transcript, nothing elsewhere. -/
@@ -223,166 +202,6 @@ theorem unsigned_of_unrecorded (transcript : Transcript)
   rw [hnone] at hsome
   exact Bool.false_ne_true hsome
 
-/-! ### The register step -/
-
-variable (transcript : Transcript) (H : Address → DigestResponse)
-  (v : Act → DigestResponse) (S : KeptDisclosures) {M : Type} (ex : M → Address → Prop)
-  (Sr : Type)
-
-/-- **The win-to-register step.** The four classes of a win, with the verifier's trace held in the
-register at the digest oracle `H` (which answers `f` on short inputs other than `112` bytes), give
-`BadE` or a precise remaining case: an unrecorded selection match, a held hidden predecessor or a
-held unrevealed FORS secret. -/
-theorem mem_badE_of_classes
-    (hf : ∀ x : HashInput, x.length ≤ 842 → x.length ≠ 112 → f x = out (H (address x)))
-    (s : RomReg Address DigestResponse (Finset Sr × (M × SelMem)))
-    (hheld : ∀ x ∈ trace f pk message signature, unionH s (address x) = some (H (address x)))
-    (hsel : SelSound f pk.parameter seed s.2.2.2.2)
-    (hex : ∀ m r, ¬PairSigned transcript m r →
-      ¬ex s.2.2.2.1 (address (messageDigestInput pk.parameter pk.root m r)))
-    (hdom : KeptDominates S (disclosed f pk transcript))
-    (hcls :
-      (∃ x ∈ trace f pk message signature, H (address x) ∈
-        structTgt pk.parameter (otsSecrets f pk.parameter seed) (ftsSecrets f pk.parameter seed)
-          (surrogates pk.parameter seed) v (address x)) ∨
-      (Landed (index f pk message signature) ∧ ∃ lay : Layer,
-        ReferenceChoice.EncodingMatch f pk.parameter lay (keyTree (index f pk message signature) lay)
-          (keyLeaf (index f pk message signature) lay)
-          (canonicalMessage f pk.parameter seed (index f pk message signature) lay)
-          (trace f pk message signature)) ∨
-      (Landed (index f pk message signature) ∧ ∃ lay : Layer,
-        Wots.HiddenPredecessor f pk.parameter lay (keyTree (index f pk message signature) lay)
-          (keyLeaf (index f pk message signature) lay)
-          (chosenWord f pk.parameter seed (index f pk message signature) lay)
-          (Completeness.otsSecret f pk.parameter lay (keyTree (index f pk message signature) lay)
-            (keyLeaf (index f pk message signature) lay) seed)
-          (trace f pk message signature)) ∨
-      FreshCanonical f pk seed transcript message signature) :
-    s ∈ BadE pk.parameter (otsSecrets f pk.parameter seed) (ftsSecrets f pk.parameter seed)
-        (surrogates pk.parameter seed) v pk.root S ex Sr ∨
-      UnrecordedMatch f pk seed message signature s.2.2.2.2 ∨
-      HiddenPredHeld f pk seed message signature s ∨
-      HiddenForsHeld f pk seed (disclosed f pk transcript) s := by
-  have held : ∀ x ∈ trace f pk message signature, HeldIn s x := fun x hx ↦ by
-    rw [HeldIn, hheld x hx]
-    rfl
-  rcases hcls with ⟨x, hx, hmem⟩ | ⟨hland, lay, hmatch⟩ | ⟨hland, lay, i, step, hstep, hx⟩ | hfresh
-  · exact Or.inl ⟨address x, H (address x), hheld x hx, Or.inl (Or.inl hmem)⟩
-  · let K := keyAt (index f pk message signature) lay
-    have hK : s.2.2.2.2 K = honestSel pk.parameter f K
-        (canonicalMessage f pk.parameter seed (index f pk message signature) lay) ∨
-        UnrecordedMatch f pk seed message signature s.2.2.2.2 := by
-      rcases hsel K with hn | hs
-      · cases hsel' : ReferenceChoice.selection f pk.parameter lay
-            (keyTree (index f pk message signature) lay) (keyLeaf (index f pk message signature) lay)
-            (canonicalMessage f pk.parameter seed (index f pk message signature) lay) with
-        | none =>
-          refine Or.inl ?_
-          rw [hn, honestSel]
-          exact (congrArg (Option.map _) hsel').symm
-        | some pair =>
-          exact Or.inr ⟨hland, lay, hn, by rw [hsel']; rfl, hmatch⟩
-      · exact Or.inl hs
-    rcases hK with hK | hK
-    · obtain ⟨x, hx, hmem⟩ := encTgt_of_match pk.parameter f H hf s.2.2.2.2 K _
-        (Quantum.Selection.keyMessageValue_length f pk.parameter seed K) hK _ hmatch
-      exact Or.inl ⟨address x, H (address x), hheld x hx, Or.inl (Or.inr hmem)⟩
-    · exact Or.inr (Or.inl hK)
-  · exact Or.inr (Or.inr (Or.inl ⟨hland, lay, i, step, hstep, held _ hx⟩))
-  · obtain ⟨-, hsigned, hdig, hcov | ⟨i, κ, l, hl, hx⟩⟩ := hfresh
-    · left
-      let x := messageDigestInput pk.parameter pk.root message signature.randomness
-      have hlen : x.length = 3 * hashBytes + 60 :=
-        Security.messageDigestInput_length' pk.parameter pk.root message signature.randomness
-      have h18 := hashBytes_eq
-      have hout : out (H (address x)) = f x := (hf x (by omega) (by omega)).symm
-      have hview : outputView (out (H (address x))) =
-          fullDigestView (verificationDigest f pk message signature) := by
-        rw [hout, verificationDigest_eq]
-        rfl
-      obtain ⟨hland, hkept⟩ := covered_kept_of_dominates hdom hcov
-      refine ⟨address x, H (address x), hheld x hdig, Or.inr ⟨⟨message, signature.randomness, rfl⟩,
-        hex _ _ hsigned, ?_, ?_⟩⟩
-      · rw [hview]
-        exact hland
-      · rw [outputKept, hview]
-        exact hkept
-    · exact Or.inr (Or.inr (Or.inr ⟨i, κ, l, hl, held _ hx⟩))
-
 end generic
-
-/-! ### The private game at runtime 1 -/
-
-section wired
-
-variable (p : Profile)
-
-/-- The typed log of the private game is realized by its signer. -/
-theorem realizable_typedLog (f : QueryImpl HashSpec Id) (P : Private.Word) (T : Private.Table)
-    (log : Log) :
-    letI := p.params
-    letI : ShakeTable := ⟨shakeFn p P T⟩
-    Realizable f (keysOf p f (shakeFn p P T) Private.zeros).2
-      (typedLog p f (shakeFn p P T) Private.zeros log) := by
-  let _ : Params := p.params
-  let _ : ShakeTable := ⟨shakeFn p P T⟩
-  intro entry hentry
-  obtain ⟨e, -, rfl⟩ := List.mem_map.mp hentry
-  exact (@Security.Natural.SchemeHom.map_sign _ _ _ _ _ _ (@shakeTableCall _ ⟨shakeFn p P T⟩)
-    (Rpm.idHash f) (Rpm.idShake (shakeFn p P T)) (Rpm.tableEvalHom f (shakeFn p P T))
-    (keysOf p f (shakeFn p P T) Private.zeros).2 (decMessage e.1)).symm
-
-/-- **The digest cells are free at runtime 1**: `wired` is the digest oracle there. -/
-theorem wired_digestCell (P : Private.Word) (T : Private.Table) (v : @Act p.params → DigestResponse)
-    (H : Digests) (P' : @PublicParameter p.params) (root : @Digest p.params) (m : Message)
-    (r : @Randomness p.params) :
-    wired p P T v H (address (@messageDigestInput p.params P' root m r)) =
-      H (address (@messageDigestInput p.params P' root m r)) :=
-  free_wired p P T v H _ (by
-    let _ : Params := p.params
-    have hl := Security.messageDigestInput_length' P' root m r
-    have h18 := hashBytes_eq
-    exact posOf_address_eq_none (by omega) fun k ↦ by omega)
-
-/-- **The win-to-register step of the private game at runtime 1.** A win of `Private.detached` at
-the digest oracle `wired p P T v H`, with the verifier's trace held in the state `s`, a sound
-selection memory and an exemption memory holding only signed pairs' digest cells, is in `BadE` at the
-kept disclosures of the log, or an unrecorded selection match, a held hidden predecessor or a held
-unrevealed FORS secret. -/
-theorem win_mem_badE_wired (H : Digests) (P : Private.Word) (T : Private.Table)
-    (R : Private.Bases) (v : @Act p.params → DigestResponse) (o : Output)
-    (hlog : ∀ e ∈ o.2, e.2 = (Private.detached p (publicH (wired p P T v H)) P T R).sign e.1)
-    (hw : wins (Private.detached p (publicH (wired p P T v H)) P T R) o) (Sr : Type) :
-    letI := p.params
-    letI : ShakeTable := ⟨shakeFn p P T⟩
-    let G := wired p P T v H
-    let f := keccakFn G R
-    let pk := (keysOf p f (shakeFn p P T) Private.zeros).1
-    let seed := decSeed Private.zeros
-    let m := decMessage o.1.1
-    let σ := decSignature p o.1.2
-    let tr := typedLog p f (shakeFn p P T) Private.zeros o.2
-    ∀ s : RomReg Address DigestResponse (Finset Sr × (Finset Address × SelMem)),
-    (∀ x ∈ trace f pk m σ, unionH s (address x) = some (G (address x))) →
-    SelSound f pk.parameter seed s.2.2.2.2 →
-    ExemptSigned pk.parameter pk.root tr s.2.2.2.1 →
-    s ∈ BadE pk.parameter (otsSecrets f pk.parameter seed) (ftsSecrets f pk.parameter seed)
-        (surrogates pk.parameter seed) v pk.root (keptOf (disclosed f pk tr))
-        (fun ex z ↦ z ∈ ex) Sr ∨
-      UnrecordedMatch f pk seed m σ s.2.2.2.2 ∨
-      HiddenPredHeld f pk seed m σ s ∨
-      HiddenForsHeld f pk seed (disclosed f pk tr) s := by
-  let _ : Params := p.params
-  let _ : ShakeTable := ⟨shakeFn p P T⟩
-  intro G f pk seed m σ tr s hheld hsel hex
-  have hdom : KeptDominates (keptOf (disclosed f pk tr)) (disclosed f pk tr) :=
-    keptDominates_keptOf fun i κ l hl ↦
-      landed_of_mem_disclosed f _ tr (realizable_typedLog p f P T o.2) hl
-  exact mem_badE_of_classes f pk seed m σ tr G v _ (fun ex z ↦ z ∈ ex) Sr
-    (fun x _ hx ↦ keccakFn_of_ne G R hx) s hheld hsel
-    (fun _ _ hfresh ↦ not_mem_of_exemptSigned hex hfresh) hdom
-    (win_classes_wired p H P T R v o hlog hw)
-
-end wired
 
 end leanSphincs.QuantumGame.Qrom.Assembly

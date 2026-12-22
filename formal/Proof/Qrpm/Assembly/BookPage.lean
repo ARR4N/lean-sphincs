@@ -22,7 +22,6 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (price : Multiset (@ForsPrice.View p.params) → ℝ≥0∞) (v : ℝ≥0∞) (C : ℕ) (room : ℕ → ℕ)
 
 local notation "I₀" => ((∅ : Finset (@Paths.Joint.Coord p.params)), m₀)
-local notation "Ac" => account (M := M) π p P T y f t
 local notation "Aw" => accountWith (M := M) π p P T y f t B price v C room
 local notation "Inp" => Trial.dinp p P T y f m
 local notation "Bs" => window id (base w) (limit p)
@@ -79,28 +78,6 @@ theorem page_boundWith (hB : Laws (M := M) π p P T y t B)
   · rw [Nat.succ_mul] at hl
     omega
 
-/-- A nonzero branch adds precisely the prefix through the first acceptance (or all
-rejections). In particular, a failed request enters the memo and spends the request. -/
-theorem page_bound (hp : Prepared π p P T y f t) (hF : ∀ r, Payoff (F r))
-    {j : @Journal p.params} {l : Log} {mo : Memo} {n q s : ℕ} {L : List Trial.Call}
-    (hm : mo m = none) (hn : n + q + calls p (s+1) ≤ 2^72)
-    (hcont : ∀ r j' σ, Valid π p P T y f t j' (l ++ [(m,r)]) (Function.update mo m (some w))
-      q s (A := QReg.of (U × E)) σ → F r σ ^ (2⁻¹ : ℝ) ≤ (Ac).bound (A := QReg.of (U × E)) j' q s σ)
-    (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j l mo)
-    (hs : Saved π p P T y f j L) (hl : L.length + (s+1) * limit p ≤ 2^37)
-    {ρ : SubState (A × Store p M)} (hst : letI := p.params; State π p P T y f t j.batches L ρ)
-    (hg : Trial.Graded π p (material p P T) y f n ρ)
-    (hf : QuerySupportedOn Prod.snd (Trial.FreshAll (Trial.cells Inp Bs)) ρ.matrix)
-    {tr : List (Base × HashOutput)} {σ : SubState (A × Store p M)}
-    (hr : letI := p.params; Trial.Reached I₀ π (G₁ π p P T y f t) (G₂ π p P T y f t) (upd π)
-      Inp (us m) digestLands (initialHist π L) Bs ρ tr σ) :
-    letI := p.params
-    finish π p P T y f us m₀ m e F tr σ ^ (2⁻¹ : ℝ) ≤
-      (Ac).bound (j.push (page π p P T y f t m w tr)) q s σ :=
-  letI := p.params
-  page_boundWith π p P T y f t us m₀ m w e (bad π p P T y f t)
-    (fun d ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d) (2^12) (2^72) id (laws_bad π p P T y f t)
-    hp hF hm hn hcont hfit hs hl hst hg hf hr
 
 /-- Setup has already installed every frozen K cell which could be a digest input.
 Read the fact from one nonzero diagonal component, not from any distribution on messages. -/

@@ -1,5 +1,7 @@
 module
 
+public import Proof.Qrpm.Assembly.MassAssembly
+
 public import Proof.Qrpm.Assembly.ShadowContactStep
 public import Proof.Qrpm.Assembly.SingleBound
 
@@ -204,37 +206,6 @@ theorem avg_contactWeight_le_all {q : ℕ} (hb : Bounded b q p.limit) :
       avg (contactWeight π p P R us uv m b)) ≤ (6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹ :=
   avg_le fun P ↦ avg_le fun π ↦ avg_le fun R ↦ avg_contactWeight_le π p P R us uv m b hb
 
-/-- **The contact amplitude**: `√w(Contact) ≤ 12 q / 2^80 + 2^-42`. -/
-theorem rpow_inv_two_avg_contactWeight_le {q : ℕ} (hb : Bounded b q p.limit) :
-    avg (fun P : Word ↦ avg fun π : Equiv.Perm (X × Z) ↦ avg fun R : Bases ↦
-      avg (contactWeight π p P R us uv m b)) ^ (2⁻¹ : ℝ) ≤
-        12 * q / 2^80 + (2^42 : ℝ≥0∞)⁻¹ := by
-  refine (ENNReal.rpow_le_rpow (avg_contactWeight_le_all p us uv m b hb) (by norm_num)).trans ?_
-  refine le_trans ?_ (hiding_le p q)
-  have h6 : (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ ≤
-      4 * (((6 * q : ℕ) : ℝ≥0∞) * (((6 * q : ℕ) : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹)) := by
-    rcases Nat.eq_zero_or_pos q with rfl | hq
-    · simp
-    · push_cast
-      calc (6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹
-          = 1 * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := (one_mul _).symm
-        _ ≤ (4 * (6 * q)) * ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) := by
-            gcongr
-            have : (1 : ℝ≥0∞) ≤ q := by exact_mod_cast hq
-            calc (1 : ℝ≥0∞) ≤ q := this
-              _ ≤ 4 * (6 * q) := by
-                calc (q : ℝ≥0∞) = 1 * (1 * q) := by ring
-                  _ ≤ 4 * (6 * q) := by gcongr <;> norm_num
-        _ = _ := by ring
-  calc ((6 * q + graphReads p) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ)
-      = ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹ + graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^
-          (2⁻¹ : ℝ) := by rw [add_mul]
-    _ ≤ ((6 * q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) +
-          (graphReads p * ((2 : ℝ≥0∞) ^ 160)⁻¹) ^ (2⁻¹ : ℝ) :=
-        ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num)
-    _ ≤ hiddenAmp p q := by
-        rw [hiddenAmp, Mass.hybTermS]
-        exact add_le_add (ENNReal.rpow_le_rpow h6 (by norm_num)) le_rfl
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Joint
 

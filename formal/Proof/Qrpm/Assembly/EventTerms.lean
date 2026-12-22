@@ -91,66 +91,6 @@ theorem freshK_ne_top : freshK ≠ ⊤ := by
   unfold freshK
   exact ENNReal.add_ne_top.2 ⟨by simp, ENNReal.mul_ne_top (by simp) (by simp)⟩
 
-/-- **Every fresh density below `2^68` entries** is at most `freshK + price d`. -/
-theorem qrpmRate_le_freshK {T : ℕ} (hT : T ≤ 2 ^ 68) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ≤ freshK + Security.ForsPrice.price d :=
-  (qrpmRate_le hT d).trans_eq (by unfold freshK; rw [add_right_comm])
-
-/-- The amplitude of one verifier read: `√ε ≤ √freshK + √(price d)`. -/
-theorem sqrt_qrpmRate_le {T : ℕ} (hT : T ≤ 2 ^ 68) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ^ (2⁻¹ : ℝ) ≤ freshK ^ (2⁻¹ : ℝ) + Security.ForsPrice.price d ^ (2⁻¹ : ℝ) :=
-  (ENNReal.rpow_le_rpow (qrpmRate_le_freshK hT d) (by norm_num)).trans
-    (ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num))
-
-/-- The amplitude of one adversary sponge call: `√(6 ε) ≤ √(6 freshK) + √6 √(price d)`. -/
-theorem sqrt_six_qrpmRate_le {T : ℕ} (hT : T ≤ 2 ^ 68) (d : Multiset Security.ForsPrice.View) :
-    (6 * qrpmRate T d) ^ (2⁻¹ : ℝ) ≤
-      (6 * freshK) ^ (2⁻¹ : ℝ) + 6 ^ (2⁻¹ : ℝ) * Security.ForsPrice.price d ^ (2⁻¹ : ℝ) := by
-  rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2⁻¹)]
-  calc (6 * qrpmRate T d) ^ (2⁻¹ : ℝ)
-      ≤ (6 * freshK + 6 * Security.ForsPrice.price d) ^ (2⁻¹ : ℝ) := by
-        rw [← mul_add]
-        exact ENNReal.rpow_le_rpow (mul_le_mul_of_nonneg_left (qrpmRate_le_freshK hT d) zero_le)
-          (by norm_num)
-    _ ≤ _ := ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num)
-
-/-- **The adversary's calls**: with at most `Nh` hardwired cells, `K` classical calls and `q` sponge
-calls, `Nh + q + K ≤ 2^68`, the fresh densities `qrpmRate (Nh + (n + K + 1)) d` of the hardwired
-event bound sum to at most `q (√(6 freshK) + √6 √(price d))`. -/
-theorem sum_sqrt_six_qrpmRate_le {Nh q K : ℕ} (h : Nh + (q + K) ≤ 2 ^ 68)
-    (d : Multiset Security.ForsPrice.View) :
-    ∑ n ∈ Finset.range q, (6 * qrpmRate (Nh + (n + K + 1)) d) ^ (2⁻¹ : ℝ) ≤
-      q * ((6 * freshK) ^ (2⁻¹ : ℝ) +
-        6 ^ (2⁻¹ : ℝ) * Security.ForsPrice.price d ^ (2⁻¹ : ℝ)) := by
-  refine (Finset.sum_le_sum fun n hn ↦ sqrt_six_qrpmRate_le
-    (by have := Finset.mem_range.mp hn; omega) d).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-
-/-- **The verifier's linear keep cost** at a fresh density below `2^68` entries:
-`keepCost ε ≤ keepCost freshK + price d`. -/
-theorem keepCost_qrpmRate_le {T : ℕ} (hT : T ≤ 2 ^ 68) (d : Multiset Security.ForsPrice.View) :
-    keepCost KeccakRate KeccakCapacity (qrpmRate T d) ≤
-      keepCost KeccakRate KeccakCapacity freshK + Security.ForsPrice.price d := by
-  unfold keepCost
-  calc qrpmRate T d + 2 / (Fintype.card KeccakRate : ℝ≥0∞) + 2 / (Fintype.card KeccakCapacity : ℝ≥0∞)
-      ≤ freshK + Security.ForsPrice.price d + 2 / (Fintype.card KeccakRate : ℝ≥0∞) +
-          2 / (Fintype.card KeccakCapacity : ℝ≥0∞) := by
-        gcongr
-        exact qrpmRate_le_freshK hT d
-    _ = _ := by ring
-
-/-- **Fresh and verifier amplitudes, linear in the price**: `q` adversary calls at `√(6 ε)` and
-`v` verifier reads at `√ε` cost at most `A + B √(price d)`, `A = q √(6 freshK) + v √freshK`,
-`B = q √6 + v`. -/
-theorem freshAmp_le {Nh q K : ℕ} (h : Nh + (q + K) ≤ 2 ^ 68) {T : ℕ} (hT : T ≤ 2 ^ 68) (v : ℕ)
-    (d : Multiset Security.ForsPrice.View) :
-    ∑ n ∈ Finset.range q, (6 * qrpmRate (Nh + (n + K + 1)) d) ^ (2⁻¹ : ℝ) +
-        v * qrpmRate T d ^ (2⁻¹ : ℝ) ≤
-      ((q : ℝ≥0∞) * (6 * freshK) ^ (2⁻¹ : ℝ) + v * freshK ^ (2⁻¹ : ℝ)) +
-        ((q : ℝ≥0∞) * 6 ^ (2⁻¹ : ℝ) + v) * Security.ForsPrice.price d ^ (2⁻¹ : ℝ) := by
-  refine (add_le_add (sum_sqrt_six_qrpmRate_le h d)
-    (mul_le_mul_of_nonneg_left (sqrt_qrpmRate_le hT d) zero_le)).trans_eq ?_
-  ring
 
 /-! ## The graded event bound on the QRPM event -/
 
@@ -164,43 +104,6 @@ variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (KeccakRate × 
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
-/-- **The graded event bound on the QRPM event.** From no hardwired cell, a program of at most `q`
-sponge calls and `K` read and program calls, with at most `Nh` hardwired cells in the event and
-`Nh + q + K ≤ 2^68`, ends in `qrpmBad` with weight at most
-`(q (√(6 freshK) + √6 √(price d)) + √(∑ d))²`, `∑ d` the read and program costs along the run. -/
-theorem eventWeight_qrpmBad_le [DecidablePred (· ∈ qrpmBad π Nh structTgt covTail d)]
-    (hπ : PermGood π 18) (m₀ : M) {q K : ℕ} (hsize : Nh + (q + K) ≤ 2 ^ 68)
-    (dR : HwRead KeccakRate KeccakCapacity M → Matrix (Unit × HwReg KeccakRate KeccakCapacity M)
-      (Unit × HwReg KeccakRate KeccakCapacity M) ℂ → ℝ≥0∞)
-    (dP : HwProg KeccakRate KeccakCapacity → Matrix (Unit × HwReg KeccakRate KeccakCapacity M)
-      (Unit × HwReg KeccakRate KeccakCapacity M) ℂ → ℝ≥0∞)
-    (hdR : ∀ c σ, σ.PosSemidef → ∑' r, QuantumRuntime.potential
-      (hwProjector (qrpmBad π Nh structTgt covTail d)) (MatrixMap.conj (hwReadKraus c r) σ) ≤
-        QuantumRuntime.potential (hwProjector (qrpmBad π Nh structTgt covTail d)) σ + dR c σ)
-    (hdP : ∀ c σ, σ.PosSemidef → ∑' r, QuantumRuntime.potential
-      (hwProjector (qrpmBad π Nh structTgt covTail d)) (MatrixMap.conj (hwProgKraus c r) σ) ≤
-        QuantumRuntime.potential (hwProjector (qrpmBad π Nh structTgt covTail d)) σ + dP c σ)
-    {L : LocalSig.{u, v}} (I : L.Interp) {W : QReg → Type w} {A : QReg}
-    (x : QuantumComp L (hwSpec KeccakRate KeccakCapacity M) W A)
-    (hxq : IPFunctor.IFreeM.IsChargeBound x (portCharge fun i ↦ if hwCls i then 0 else 1) q)
-    (hxK : IPFunctor.IFreeM.IsChargeBound x (portCharge fun i ↦ if hwCls i then 1 else 0) K)
-    (ρ : SubState A) :
-    (spongeHardwiredRuntime KeccakRate KeccakCapacity (hwEmpty KeccakRate KeccakCapacity) m₀).eventWeight
-        I (hwProjector (qrpmBad π Nh structTgt covTail d)) x
-        (ρ.matrix ⊗ₖ (spongeHardwiredRuntime KeccakRate KeccakCapacity
-          (hwEmpty KeccakRate KeccakCapacity) m₀).init.matrix) ≤
-      ((q : ℝ≥0∞) * ((6 * freshK) ^ (2⁻¹ : ℝ) +
-          6 ^ (2⁻¹ : ℝ) * Security.ForsPrice.price d ^ (2⁻¹ : ℝ)) +
-        (spongeHardwiredRuntime KeccakRate KeccakCapacity (hwEmpty KeccakRate KeccakCapacity)
-            m₀).totalWeight I (hwCost dR dP) x
-          (ρ.matrix ⊗ₖ (spongeHardwiredRuntime KeccakRate KeccakCapacity
-            (hwEmpty KeccakRate KeccakCapacity) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 :=
-  (eventWeight_spongeHardwiredRuntime_le (qrpmBad π Nh structTgt covTail d)
-    (fun W m ↦ upClosed_slice_qrpmBad W m) (hwEmpty KeccakRate KeccakCapacity) m₀
-    (not_mem_qrpmBad_empty m₀) (fun n ↦ qrpmRate (Nh + (n + K + 1)) d)
-    (fun _ _ ↦ qrpmRate_ne_top _ d) (fun n _ W m ↦ freshBound_slice_qrpmBad hπ (n + K + 1) W m)
-    dR dP hdR hdP I x hxq hxK ρ).trans
-    (pow_le_pow_left₀ zero_le (add_le_add (sum_sqrt_six_qrpmRate_le hsize d) le_rfl) 2)
 
 end bound
 

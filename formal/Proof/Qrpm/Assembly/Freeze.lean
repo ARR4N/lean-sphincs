@@ -2,6 +2,7 @@ module
 
 public import Proof.Qrpm.Assembly.PathsBad
 public import Proof.Qrpm.Assembly.CoreMain
+public import Proof.Qrpm.SwitchCore
 public import Proof.Quantum.Stopped.Resample
 
 @[expose] public section

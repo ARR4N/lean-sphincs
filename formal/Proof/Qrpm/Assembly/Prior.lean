@@ -1,7 +1,8 @@
 module
 
 public import Proof.Qrpm.Assembly.LoadKeccak
-public import Proof.Quantum.Stopped.GradesPrior
+public import Proof.Quantum.Stopped.Diagonal
+public import Proof.Quantum.Stopped.GradesRuntime
 public import Proof.Quantum.Sponge.Oracle.Runtime
 
 @[expose] public section

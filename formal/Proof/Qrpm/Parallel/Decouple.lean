@@ -1,6 +1,8 @@
 module
 
-public import Proof.Qrpm.Decouple
+public import Proof.Qrpm.Histories
+public import Proof.Qrpm.Material
+public import Proof.Qrpm.Parallel.Instances
 public import Proof.Qrpm.Parallel.Reprogram
 public import Proof.Quantum.Games.Instances
 

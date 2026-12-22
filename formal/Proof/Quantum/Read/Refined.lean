@@ -1,7 +1,6 @@
 module
 
 public import Proof.Quantum.Sponge.Oracle.Hardwired.ReadCost
-public import Proof.Quantum.Read.Lin
 
 @[expose] public section
 
@@ -266,77 +265,6 @@ theorem recFlip_of_hCls {S : Set (HwReg X Z M)} {z : Z} {upd : M → Option X �
   rw [hy] at h2
   exact hiff.1 h2
 
-omit [DecidableEq M] in
-/-- **The refined cost of a read of `h`, linearized**: for every `s > 0`, at most
-`(1 + s) readHA + (1 + 1/s) readHP` (`re_trace_flipOp_le`'s `A + 2 √(E p)` with `A ≤ readHA - E`
-plus the recorded classical moves, `E ≤` the empty cells' flipping values over `|X|`, `p ≤ readHP`;
-`2 √(E p) ≤ s E + p / s`). -/
-theorem readCost_readH_le_lin [Nonempty X] (S : Set (HwReg X Z M)) [DecidablePred (· ∈ S)]
-    (z : Z) (upd : M → Option X → M)
-    {σ : Matrix (Unit × HwReg X Z M) (Unit × HwReg X Z M) ℂ} (hσ : σ.PosSemidef) {s : ℝ}
-    (hs : 0 < s) :
-    readCost S (.readH z upd) σ ≤ ENNReal.ofReal (1 + s) * ENNReal.ofReal (readHA S z upd σ) +
-      ENNReal.ofReal (1 + s⁻¹) * ENNReal.ofReal (readHP S z upd σ) := by
-  classical
-  have hre : ∀ q, 0 ≤ (σ q q).re := fun q ↦ (Complex.nonneg_iff.1 hσ.diag_nonneg).1
-  obtain ⟨hE, -, -⟩ := read_readH_le S z upd hσ
-  have hA := readA_readH_le_fine S z upd hσ
-  have hP := costP_readH_le S z upd hσ
-  have hN : (0 : ℝ) ≤ Fintype.card X := Nat.cast_nonneg _
-  set A0 : ℝ := ∑ q, (if q.2.2.1.1 z = none then
-      (if q.2.1.1 z = none then
-        (((Finset.univ.filter (hFlip S z upd q)).card : ℝ) + 2) / Fintype.card X else
-        2 / Fintype.card X) else
-      if hCls S upd (q.2.2.1.1 z) q then 1 else 0) * (σ q q).re with hA0
-  set E0 : ℝ := ∑ q, (if q.2.2.1.1 z = none ∧ q.2.1.1 z = none then
-      ((Finset.univ.filter (hFlip S z upd q)).card : ℝ) / Fintype.card X else 0) *
-      (σ q q).re with hE0
-  have hA' : readA S (.readH z upd) σ ≤ A0 + readHP S z upd σ := by
-    refine hA.trans ?_
-    rw [hA0, readHP, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun q _ ↦ ?_
-    rw [← add_mul]
-    refine mul_le_mul_of_nonneg_right ?_ (hre q)
-    by_cases hW : q.2.2.1.1 z = none
-    · by_cases hD : q.2.1.1 z = none
-      · simp only [ite_eq_left hW, ite_eq_left hD]
-        split_ifs <;> norm_num
-      · simp only [ite_eq_left hW, ite_eq_right hD]
-        by_cases hc : hCls S upd (q.2.1.1 z) q
-        · rw [ite_eq_left hc, ite_eq_left ⟨hW, recFlip_of_hCls hD hc⟩]
-        · rw [ite_eq_right hc]
-          split_ifs <;> norm_num
-    · simp only [ite_eq_right hW]
-      split_ifs <;> norm_num
-  have hsum : A0 + E0 = readHA S z upd σ := by
-    rw [hA0, hE0, readHA, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    by_cases hW : q.2.2.1.1 z = none
-    · by_cases hD : q.2.1.1 z = none
-      · simp only [ite_eq_left hW, ite_eq_left hD, ite_eq_left (And.intro hW hD)]
-        ring
-      · simp only [ite_eq_left hW, ite_eq_right hD, ite_eq_right fun h : _ ∧ _ ↦ hD h.2]
-        ring
-    · simp only [ite_eq_right hW, ite_eq_right fun h : _ ∧ _ ↦ hW h.1]
-      ring
-  have hE00 : 0 ≤ E0 := Finset.sum_nonneg fun q _ ↦ mul_nonneg (by positivity) (hre q)
-  have hA00 : 0 ≤ A0 := Finset.sum_nonneg fun q _ ↦ mul_nonneg (by
-    split_ifs <;> positivity) (hre q)
-  have hP0 : 0 ≤ readHP S z upd σ := Finset.sum_nonneg fun q _ ↦ mul_nonneg (by
-    split_ifs <;> norm_num) (hre q)
-  rw [readCost_eq]
-  calc ENNReal.ofReal (readA S (.readH z upd) σ) +
-        2 * (ENNReal.ofReal (readE S (.readH z upd) σ) *
-          ENNReal.ofReal (readFlipP S (.readH z upd) σ)) ^ (2⁻¹ : ℝ)
-      ≤ ENNReal.ofReal A0 + ENNReal.ofReal (readHP S z upd σ) +
-          2 * (ENNReal.ofReal E0 * ENNReal.ofReal (readHP S z upd σ)) ^ (2⁻¹ : ℝ) :=
-        add_le_add ((ENNReal.ofReal_le_ofReal hA').trans ENNReal.ofReal_add_le)
-          (mul_le_mul_of_nonneg_left (ENNReal.rpow_le_rpow (mul_le_mul'
-            (ENNReal.ofReal_le_ofReal hE) (ENNReal.ofReal_le_ofReal hP)) (by norm_num)) zero_le)
-    _ ≤ ENNReal.ofReal (1 + s) * (ENNReal.ofReal A0 + ENNReal.ofReal E0) +
-          ENNReal.ofReal (1 + s⁻¹) * ENNReal.ofReal (readHP S z upd σ) :=
-        cost_le_lin' hs hP0
-    _ = _ := by rw [← ENNReal.ofReal_add hA00 hE00, hsum]
 
 end readH
 

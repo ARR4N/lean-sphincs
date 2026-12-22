@@ -94,38 +94,6 @@ variable [Params] {S M : Type} [Fintype S] [DecidableEq S] [Fintype M] [Decidabl
   (structTgt : Hw KeccakRate KeccakCapacity → Finset S × M → List KeccakRate → Option (Bits 160))
   (covTail : Hw KeccakRate KeccakCapacity → Finset S × M → List KeccakRate → Bool)
 
-/-- **`predicted_access` on the actual runtime** at `Nh = 2^79`, charge
-`6 · qrpmRate (2^79 + (2^79 - 1)) d`. -/
-theorem predicted_access_room (hπ : PermGood π 18) (m₀ : Finset S × M) (i : SpongePort)
-    {A : QReg} (E : QReg) (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Reg KeccakRate KeccakCapacity S M)) (d : Multiset Security.ForsPrice.View)
-    (n : ℕ) {N : ℕ} (hN : N + 1 ≤ 2^79 - 1)
-    (hg : QuerySupportedOn (fun a : A × Reg KeccakRate KeccakCapacity S M ↦ dbGrade a.2.1)
-      (Set.Iic N) ρ.matrix) :
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ qrpmBad π (2^79) structTgt covTail d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ qrpmBad π (2^79) structTgt covTail d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  predicted_access m₀ i E e ρ _ d n (fun d' ↦ qrpmRate (2^79 + (2^79 - 1)) d')
-    (fun _ W m ↦ upClosed_slice_qrpmBad W m) (fun d' ↦ qrpmRate_ne_top _ d')
-    (fun _ W m ↦ (freshBound_slice_qrpmBad hπ (2^79 - 1) W m).mono hN) hg
-
-open Spec Paths GraphRuntime.Staged.Pruning in
-/-- The same from the actual grade `Pruning.grade` at most `N`. -/
-theorem predicted_access_grade (p : Profile) (mat : @Mat p.params)
-    (y : @Paths.Round p.params → KeccakRate) (f : JointKey) (hπ : PermGood π 18)
-    (m₀ : Finset S × M) (i : SpongePort) {A : QReg} (E : QReg)
-    (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Reg KeccakRate KeccakCapacity S M)) (d : Multiset Security.ForsPrice.View)
-    (n : ℕ) {N : ℕ} (hN : N + 1 ≤ 2^79 - 1)
-    (hg : letI := p.params;
-      QuerySupportedOn (fun a ↦ grade π mat y f a.2) (Set.Iic N) ρ.matrix) :
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ qrpmBad π (2^79) structTgt covTail d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ qrpmBad π (2^79) structTgt covTail d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  predicted_access_room structTgt covTail hπ m₀ i E e ρ d n hN
-    (supported_live_grade p mat π y f hg)
 
 end access
 
@@ -144,39 +112,6 @@ theorem roomK_le :
         exact ENNReal.inv_le_inv.2 (pow_le_pow_right₀ (by norm_num) (by norm_num))
     _ ≤ _ := by ennreal_num
 
-/-- **The predicted charge**: at empty disclosure over `n ≤ p.limit` signatures and at most
-`2^80` entries, the forecast of `6 · qrpmRate T` is at most `6 (2^-160 + 2^-168 + priceBound p)`. -/
-theorem forecast_room_le (p : Profile) {T n : ℕ} (hT : T ≤ 2^80) (hn : n ≤ p.limit) :
-    letI := p.params;
-    forecast (fun d ↦ 6 * qrpmRate T d) 0 n ≤
-      6 * (((2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 168)⁻¹) + Curves.priceBound p) := by
-  let _ := p.params
-  refine le_trans (b := forecast (fun d ↦ 6 * (((2 ^ 160 : ℝ≥0∞)⁻¹ + 2 * (2 ^ 265)⁻¹) +
-    Security.ForsPrice.price d)) 0 n) (avg_mono fun _ ↦ ?_) ?_
-  · refine mul_le_mul_right ((qrpmRate_le_wide hT _).trans_eq ?_) _
-    rw [add_right_comm]
-  · rw [forecast_rate]
-    exact mul_le_mul_right (add_le_add roomK_le (Curves.stream_le p hn)) _
-
-/-- The root of the predicted charge: at most `4 / 2^80`. -/
-theorem forecast_room_root (p : Profile) {T n : ℕ} (hT : T ≤ 2^80) (hn : n ≤ p.limit) :
-    letI := p.params;
-    forecast (fun d ↦ 6 * qrpmRate T d) 0 n ^ (2⁻¹ : ℝ) ≤ 4 / 2^80 := by
-  refine Curves.root_le_of_le_sq ((forecast_room_le p hT hn).trans ?_)
-  cases p <;> (simp only [Curves.priceBound]; ennreal_num)
-
-/-- **The fresh amplitude**: `6 q √(forecast of 6 · qrpmRate T) ≤ (budget p q).fresh`. -/
-theorem fresh_room_le (p : Profile) (q : ℕ) {T n : ℕ} (hT : T ≤ 2^80) (hn : n ≤ p.limit) :
-    letI := p.params;
-    6 * (q : ℝ≥0∞) * forecast (fun d ↦ 6 * qrpmRate T d) 0 n ^ (2⁻¹ : ℝ) ≤
-      (Curves.Qrpm.budget p q).fresh := by
-  let _ := p.params
-  refine le_trans (mul_le_mul_right ?_ _)
-    (Curves.Qrpm.fresh_le' p q (le_refl ((2 ^ 160 : ℝ≥0∞)⁻¹ + (2 ^ 168)⁻¹)) le_rfl)
-  refine (ENNReal.rpow_le_rpow (forecast_room_le p hT hn) (by norm_num)).trans ?_
-  rw [mul_add]
-  refine (ENNReal.rpow_add_le_add_rpow _ _ (by norm_num) (by norm_num)).trans ?_
-  exact add_le_add le_rfl (ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2⁻¹)).le
 
 end rate
 

@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrpm.Assembly.SingleWiring
-public import Proof.Qrpm.Assembly.SingleHybrid
+public import Proof.Qrpm.Assembly.MassHybrid
 public import Proof.Qrpm.Assembly.PrunedGame
 
 @[expose] public section
@@ -51,27 +51,6 @@ instance nonemptyVal [Params] : ∀ i : Paths.Slot, Nonempty (Val i)
 noncomputable def hiddenAmp (q : ℕ) :=
   Mass.hybTermS q ((2 : ℝ≥0∞)^160)⁻¹ (graphReads p * ((2 : ℝ≥0∞)^160)⁻¹)
 
-/-- The clean hardware comparison operates before any projections. This includes
-all six-call queries and every signing and verification read in `graphReads`. -/
-theorem hybrid {q : ℕ} (hb : Bounded b q p.limit) :
-    avg (restricted π p P R us uv m b) ≤
-      (avg (bare π p P R us uv m b) ^ (2⁻¹ : ℝ) + hiddenAmp p q)^2 := by
-  let _ := p.params
-  let _ : MeasurableSpace (Output × Bool) := ⊤
-  refine Mass.single_hybrid (∅,m) (programmed π p P R us uv b)
-    (programmed_legal π p P R us uv b).disc q (graphReads p)
-    (programmed_sponge π p P R us uv hb) (programmed_reads π p P R us uv hb)
-    (valid π p P) ?_ _ _ _ _ (sources π p P M) (layer π p P) (covers π p P) Pruning.Won
-    MeasurableSpace.measurableSet_top
-  intro w
-  refine (programmed_witnessed π p P R us uv b m w (SubState.basis ()).matrix).mono _ ?_
-  exact fun _ _ _ h hi a hn ↦ Classical.byContradiction fun ha ↦ hn (h hi a ha)
-
-theorem hiding_le (q : ℕ) : hiddenAmp p q ≤ 12 * q / 2^80 + (2^42 : ℝ≥0∞)⁻¹ := by
-  rw [hiddenAmp, Mass.hybTermS_struct_keccak, div_eq_mul_inv]
-  exact add_le_add le_rfl (Qrom.Mass.read_amp_le_budget p q (c := graphReads p)
-    ((Nat.le_add_right _ 38).trans ((graphReads_add_le p).trans
-      (Nat.pow_le_pow_right (by decide) (by decide)))))
 
 theorem disabled_le : avg (fun π : Equiv.Perm (X × Z) ↦ avg fun w : @World p.params ↦
     flag (¬enabled π p P w)) ≤ ((2 : ℝ≥0∞)^68)⁻¹ := by

@@ -1,7 +1,8 @@
 module
 
 public import Proof.Quantum.Expectation.Certified
-public import Proof.Quantum.Curves.Rates
+public import Proof.Quantum.Bounds.Common
+public import Proof.Quantum.Games.Average
 public import Proof.MultiUser.Reduction.Bits
 
 @[expose] public section

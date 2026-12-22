@@ -329,17 +329,6 @@ theorem cube_div_le_wide {T : ℕ} (hT : T ≤ 2 ^ 80) :
 
 variable [Params]
 
-/-- **The fresh rate at up to `2^80` entries**: `qrpmRate T d ≤ 2^-160 + price d + 2 · 2^-265`. -/
-theorem qrpmRate_le_wide {T : ℕ} (hT : T ≤ 2 ^ 80) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
-  (qrpmRate_le_cube T d).trans (by gcongr; exact cube_div_le_wide hT)
-
-/-- **The fresh rate of the room**: at most `2^79` hardwired cells and `2^79` database entries. -/
-theorem qrpmRate_le_room {Nh T : ℕ} (hN : Nh ≤ 2 ^ 79) (hT : T ≤ 2 ^ 79)
-    (d : Multiset Security.ForsPrice.View) :
-    qrpmRate (Nh + T) d ≤
-      (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 265 : ℝ≥0∞)⁻¹ :=
-  qrpmRate_le_wide (by omega) d
 
 end rate
 

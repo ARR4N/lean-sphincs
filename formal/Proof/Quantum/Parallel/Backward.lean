@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Parallel.Serial
-public import Proof.Quantum.StaticWave.Interaction
+public import Proof.Quantum.StaticWave.Backward
 
 @[expose] public section
 

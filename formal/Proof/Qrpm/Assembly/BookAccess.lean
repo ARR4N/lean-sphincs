@@ -170,32 +170,5 @@ theorem oracle_ruleWith (hroom : ∀ q, 1 ≤ q → room (q - 1) + 1 ≤ room q)
     ValidAt.weaken (show ValidAt π p P T y f t C (room q) h l mo s ρ from hv) (hroom q hq)
   exact ⟨valid_directAt m₀ (ports i) E e hv', hacc (ports i) E e h s ρ hv.grade⟩
 
-/-- **The `prim` field** of `Cut.AwardRules` for the book. -/
-theorem prim_rule : ∀ {A : QReg} (o : LocalSig.instruments.{0}.Op A) h l mo q s
-    (ρ : SubState (A × (runtimeR (X := X) (Z := Z) m₀).D)),
-    (account (M := M) π p P T y f t).valid h l mo q s ρ →
-    let d := (LocalSig.Interp.instruments o).frame (runtimeR (X := X) (Z := Z) m₀).D
-    (∀ b, (account (M := M) π p P T y f t).valid (A := LocalSig.instruments.next o b) h l mo q s
-      (d.post ρ b)) ∧
-    (∑' b, (account (M := M) π p P T y f t).bank (A := LocalSig.instruments.next o b) h s
-      (d.post ρ b)) ≤ (account (M := M) π p P T y f t).bank h s ρ := by
-  intro A o h l mo q s ρ hv d
-  exact ⟨fun b ↦ valid_prim o hv b, Cut.predicted_frame _ _ _ ρ o⟩
-
-/-- **The `oracle` field** of `Cut.AwardRules` for the book, in a prepared world. -/
-theorem oracle_rule (hp : Prepared π p P T y f t) {I : Type} (ports : I → SpongePort) :
-    ∀ {A : QReg} (i : I) (E : QReg) (e : A ≃ wires ports X Z i × E) h l mo q s
-    (ρ : SubState (A × (runtimeR (X := X) (Z := Z) m₀).D)), 1 ≤ q →
-    (account (M := M) π p P T y f t).valid h l mo q s ρ →
-    let σ := ((runtimeR (X := X) (Z := Z) m₀).queryStep (.inl (.inl (.inl (ports i)))) E e).post
-      ρ ()
-    (account (M := M) π p P T y f t).valid (A := QReg.of (wires ports X Z i × E)) h l mo (q-1) s
-      σ ∧
-    (account (M := M) π p P T y f t).bank (A := QReg.of (wires ports X Z i × E)) h s σ ^
-      (2⁻¹ : ℝ) ≤ (account (M := M) π p P T y f t).bank h s ρ ^ (2⁻¹ : ℝ) +
-        ((account (M := M) π p P T y f t).rate h s * Cut.wt ρ) ^ (2⁻¹ : ℝ) := by
-  intro A i E e h l mo q s ρ hq hv σ
-  exact ⟨valid_direct m₀ (ports i) E e hq hv,
-    predicted_access_bad_grade72 hp.perm m₀ (ports i) E e ρ _ s hv.grade⟩
 
 end leanSphincs.QuantumGame.Qrpm.Book

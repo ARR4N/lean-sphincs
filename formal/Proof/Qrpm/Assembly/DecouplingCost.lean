@@ -1,6 +1,6 @@
 module
 
-public import Proof.Qrpm.Decouple
+public import Proof.Qrpm.Material
 public import Proof.Quantum.Stopped.GradesBudget
 
 @[expose] public section
@@ -84,10 +84,5 @@ theorem hop_le (p : Profile) (q : ℕ) {δ β : ℝ≥0∞} (hδ : δ ≤ 4 / 2 
     _ = 4 * (q : ℝ≥0∞) + (64 + 2 ^ 32 + 2 ^ 16 + 2) := by ring
     _ ≤ _ := add_le_add le_rfl (by norm_num)
 
-theorem loss_le (p : Profile) (q : ℕ) :
-    loss q p.limit ≤ (8 * (q : ℝ≥0∞) + 2 ^ 34) / 2 ^ 128 := by
-  refine (add_le_add (hop_le p q prfHit_le prfBad_le) (hop_le p q shakeHit_le shakeBad_le)).trans_eq ?_
-  simp only [div_eq_mul_inv]
-  ring
 
 end leanSphincs.QuantumGame.Qrpm

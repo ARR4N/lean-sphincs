@@ -2,7 +2,6 @@ module
 
 public import Proof.Quantum.Compat.Game
 public import Proof.Quantum.Choice.Basic
-public import Proof.Quantum.Parallel.Inject
 
 @[expose] public section
 
@@ -68,60 +67,5 @@ theorem coherent_act (e : C ≃ R false ⊕ R true) (A : QuantumGame.Action R) (
       act P (Choice.choiceAct e A) (choicePorts P) (coherent e b v) :=
   funext fun j ↦ (slot_perm e A (b j) (v j)).symm
 
-/-- One coherent-choice layer for each direct layer. -/
-noncomputable def toChoice (e : C ≃ R false ⊕ R true) :
-    Compiler (reg P R) (reg P (choiceFam C)) 1 where
-  blk b := injBlock (choicePorts P) (coherent e b) (coherent_injective e b)
-  cost _ := injBlock_cost _ _ _
-
-/-- The coherent-choice adversary that makes each direct layer as one coherent layer. -/
-noncomputable def directToChoice (e : C ≃ R false ⊕ R true) (a : Adversary P R) :
-    Adversary P (choiceFam C) :=
-  (toChoice e).compile a
-
-theorem oracle_toChoice (e : C ≃ R false ⊕ R true) (A : QuantumGame.Action R) :
-    (toChoice (P := P) e).oracle (oracle P (Choice.choiceAct e A)) = oracle P A :=
-  (toChoice e).oracle_unitary fun b ↦
-    run₂_injBlock _ (choicePorts P) (coherent_injective e b) (coherent_act e A b)
-
-/-- **Fixed-world law**: forgery and chronological signing log. -/
-theorem lawOf_directToChoice (e : C ≃ R false ⊕ R true) (A : QuantumGame.Action R) (h : Honest)
-    (a : Adversary P R) :
-    lawOf (oracle P (Choice.choiceAct e A)) h (directToChoice e a) = lawOf (oracle P A) h a := by
-  rw [directToChoice, Compiler.lawOf_compile, oracle_toChoice]
-
-theorem winOf_directToChoice (e : C ≃ R false ⊕ R true) (A : QuantumGame.Action R) (h : Honest)
-    (a : Adversary P R) :
-    winOf (oracle P (Choice.choiceAct e A)) h (directToChoice e a) = winOf (oracle P A) h a := by
-  rw [winOf, winOf, lawOf_directToChoice]
-
-theorem win_directToChoice (e : C ≃ R false ⊕ R true) (A : QuantumGame.Action R) (h : Honest)
-    (a : Adversary P R) :
-    win (act P (Choice.choiceAct e A)) h (directToChoice e a) = win (act P A) h a :=
-  winOf_directToChoice e A h a
-
-/-- One coherent layer per direct layer; the signing requests are unchanged. -/
-theorem bounded_directToChoice (e : C ≃ R false ⊕ R true) {a : Adversary P R} {q s : ℕ}
-    (ha : Bounded a q s) : Bounded (directToChoice e a) q s := by
-  have hb := (toChoice e).bounded ha
-  rw [one_mul] at hb
-  exact hb
-
-/-- The same equality after sampling the actions and the honest algorithms. -/
-theorem sampledWin_directToChoice (e : C ≃ R false ⊕ R true) (μ : Distribution Ω)
-    (A : Ω → QuantumGame.Action R) (h : Ω → Honest) (a : Adversary P R) :
-    sampledWin μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h (directToChoice e a) =
-      sampledWin μ (fun ω ↦ oracle P (A ω)) h a :=
-  tsum_congr fun ω ↦ congrArg (μ.val ω * ·) (winOf_directToChoice e (A ω) (h ω) a)
-
-/-- **Direct from coherent choice.** A bound for coherently chosen slots holds for every
-classical port vector, at the same width, depth, signing limit and bound. -/
-theorem secure_of_choice (e : C ≃ R false ⊕ R true) {μ : Distribution Ω}
-    {A : Ω → QuantumGame.Action R} {h : Ω → Honest} {s : ℕ} {bound : ℕ → ℝ≥0∞}
-    (hs : Secure P (choiceFam C) μ (fun ω ↦ oracle P (Choice.choiceAct e (A ω))) h s bound) :
-    Secure P R μ (fun ω ↦ oracle P (A ω)) h s bound :=
-  QuantumGame.Secure.of_bounded fun q a ha ↦
-    (sampledWin_directToChoice e μ A h a).symm.trans_le
-      (QuantumGame.Secure.apply_bounded hs q (directToChoice e a) (bounded_directToChoice e ha))
 
 end leanSphincs.QuantumGame.Parallel

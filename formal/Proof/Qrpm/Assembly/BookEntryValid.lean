@@ -44,11 +44,6 @@ theorem start_valid (hprep : Prepared π p P T y f t) {q : ℕ} (hq : q ≤ 2^65
     ⟨start_safe π p P T y f t m₀ hprep.cap, start_total π p P T y f t m₀,
       start_fixed π p P T y f t m₀ hprep, start_reads π p P T y f t m₀⟩⟩
 
-/-- **The bank of the entry state is zero.** -/
-theorem start_bank (hprep : Prepared π p P T y f t) (s : ℕ) :
-    (account (M := M) π p P T y f t).bank (A := U) (@Journal.start p.params) s
-      (start π p P T y f t m₀) = 0 :=
-  start_bank_zero π p P T y f t m₀ hprep _ _ _
 
 end leanSphincs.QuantumGame.Qrpm.Book
 

@@ -81,24 +81,6 @@ theorem split_tab (v : (t : Coord) → Val t) (c : Loc) : Chunks.split (tab v) c
 
 variable (P : Word)
 
-/-- The structural table of the private game at the combined value `v`. -/
-noncomputable def tableOf (v : (t : Coord) → Val t) : Stopped.RankedTable Act Address DigestResponse :=
-  tableT (Wots.shakeTable P (tab v)) Wots.privSeed
-
-/-- The cell of the retained position `s` at the combined value `v`. -/
-noncomputable def cellOf (v : (t : Coord) → Val t) (s : Act) : Address :=
-  (tableOf P v).cell s (rows v)
-
-theorem tableOf_eq (v : (t : Coord) → Val t) :
-    tableOf P v = table (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-      (otsT (Wots.shakeTable P (tab v)) Wots.privSeed) (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-      (surT (Wots.shakeTable P (tab v)) Wots.privSeed) := rfl
-
-/-- **The position is read off the cell.** -/
-theorem posOf_cellOf (v : (t : Coord) → Val t) (s : Act) : posOf (cellOf P v s) = some s :=
-  posOf_cell (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (otsT (Wots.shakeTable P (tab v)) Wots.privSeed) (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (surT (Wots.shakeTable P (tab v)) Wots.privSeed) s (rows v)
 
 /-! ## The read set -/
 
@@ -115,11 +97,6 @@ theorem inl_mem_rd {s c : Act} : Sum.inl c ∈ rd hsb s ↔ c.1 ∈ s.1.children
 theorem inr_mem_rd {s : Act} {c : Loc} : Sum.inr c ∈ rd hsb s ↔ locOf hsb s.1 = some c := by
   simp [rd]
 
-theorem inl_mem_rd_iff_deps (v : (t : Coord) → Val t) {s c : Act} :
-    Sum.inl c ∈ rd hsb s ↔ c ∈ (tableOf P v).deps s :=
-  (inl_mem_rd hsb).trans (mem_deps (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (otsT (Wots.shakeTable P (tab v)) Wots.privSeed) (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (surT (Wots.shakeTable P (tab v)) Wots.privSeed)).symm
 
 /-- **The surrogates are not read**: they are public. -/
 theorem surLoc_not_mem_rd (s : Act) (level : Fin maxLayerHeight) :
@@ -128,43 +105,6 @@ theorem surLoc_not_mem_rd (s : Act) (level : Fin maxLayerHeight) :
 
 /-! ## The cells carry their reads -/
 
-/-- **A cell carries each child**: the low 20 bytes of its response. -/
-theorem carriedBytes_cellOf (v : (t : Coord) → Val t) {s c : Act} (hc : Sum.inl c ∈ rd hsb s) :
-    carriedBytes (cellOf P v s) c = (bytesLE 32 (out (v (.inl c)))).take 20 :=
-  carriedBytes_cell' (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (otsT (Wots.shakeTable P (tab v)) Wots.privSeed) (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-    (surT (Wots.shakeTable P (tab v)) Wots.privSeed) s (rows v) c
-    ((inl_mem_rd_iff_deps P hsb v).mp hc)
-
-/-- **A keyed cell carries its word** in payload slot `0`. -/
-theorem slotBytes_cellOf_keyed (v : (t : Coord) → Val t) {s : Act} {c : Loc}
-    (hc : Sum.inr c ∈ rd hsb s) : slotBytes (cellOf P v s) 0 = (v (.inr c)).toList := by
-  rw [← split_tab v c]
-  obtain ⟨s, hs⟩ := s
-  have h := (inr_mem_rd hsb).mp hc
-  cases s with
-  | chain l t a i j =>
-    simp only [locOf] at h
-    split at h
-    · rename_i hj
-      cases h
-      rw [← bytesLE_digestOf, ← otsT_eq P (tab v) hsb Wots.privSeed l t a i]
-      exact slotBytes_chain_zero (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-        (otsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-        (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-        (surT (Wots.shakeTable P (tab v)) Wots.privSeed) hj hs (rows v)
-    · cases h
-  | fleaf idx κ lf =>
-    cases h
-    rw [← bytesLE_digestOf, ← ftsT_eq P (tab v) hsb Wots.privSeed idx κ lf]
-    exact slotBytes_fleaf (parT (Wots.shakeTable P (tab v)) Wots.privSeed)
-      (otsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-      (ftsT (Wots.shakeTable P (tab v)) Wots.privSeed)
-      (surT (Wots.shakeTable P (tab v)) Wots.privSeed) hs (rows v)
-  | leaf => cases h
-  | node => cases h
-  | fnode => cases h
-  | froots => cases h
 
 /-! ## The sets of the reads -/
 
@@ -174,16 +114,6 @@ noncomputable def F (z : Address) : (t : Coord) → Finset (Val t)
   | .inl c => carry z c
   | .inr _ => Finset.univ.filter fun w : Word ↦ w.toList = slotBytes z 0
 
-/-- **Each read coordinate lies in the set its cell fixes.** -/
-theorem mem_F_cellOf (v : (t : Coord) → Val t) (s : Act) :
-    ∀ t ∈ rd hsb s, v t ∈ F (cellOf P v s) t := by
-  rintro (c | c) hc
-  · show v (.inl c) ∈ carry (cellOf P v s) c
-    simp only [carry, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (carriedBytes_cellOf P hsb v hc).symm
-  · show v (.inr c) ∈ Finset.univ.filter fun w : Word ↦ w.toList = slotBytes (cellOf P v s) 0
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (slotBytes_cellOf_keyed P hsb v hc).symm
 
 /-- **Each read set weighs `2^-160`** of its coordinate. -/
 theorem frac_F_le (z : Address) :
@@ -201,27 +131,11 @@ section sources
 
 variable {X S M' : Type}
 
-/-- **The one-source conditions for the private structural table**: with the hidden cells
-covered by cells (`hH`) and, on the invariant, a cell that is not hardwired having an undisclosed
-read (`hinv`), the hidden cells have sources of weight `2^-160` per call. -/
-noncomputable def sources (lab : HwReg X Address (Finset S × M') → Finset Coord)
-    (Inv : ((t : Coord) → Val t) → HwReg X Address (Finset S × M') → Prop)
-    (Hhv : ((t : Coord) → Val t) → Set Address)
-    (hH : ∀ v z, z ∈ Hhv v → ∃ s, cellOf P v s = z)
-    (hinv : ∀ v r s, Inv v r → r.2.1.1 (cellOf P v s) = none → ∃ t ∈ rd hsb s, t ∉ lab r) :
-    Mass.Sources X Address S M' Coord Val lab Inv Hhv (fun _ ↦ ∅) (fun _ ↦ ∅) Mass.hiddenRate :=
-  Mass.oneSources X Address S M' Coord Val lab Inv Hhv Mass.hiddenRate (cellOf P) posOf (rd hsb) F
-    hH (posOf_cellOf P) (mem_F_cellOf P hsb) hinv frac_F_le
 
 end sources
 
 end params
 
-/-- The cells are those of the private game's table `Graph.Tg` of the profile `p`. -/
-theorem cellOf_eq_Tg (p : Spec.Profile) (P : Word) :
-    letI := p.params
-    ∀ (v : (t : Coord) → Val t) (s : Act), cellOf P v s = (Tg p P (tab v)).cell s (rows v) :=
-  fun _ _ ↦ rfl
 
 end leanSphincs.QuantumGame.Qrom.Assembly.Coordinates
 

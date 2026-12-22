@@ -1,7 +1,6 @@
 module
 
 public import Proof.Quantum.Hybrid.GradedMasked
-public import Proof.Quantum.Read.Lin
 
 @[expose] public section
 
@@ -262,61 +261,10 @@ theorem totalWeight_le_of_le_charge (w : ∀ i, Matrix (spec.In i × R.D) (spec.
   (Quantum.Xmss.Hybrid.totalWeight_le_totalWeight R I hw x hρ).trans
     (totalWeight_chargeTrace_le R I κ x hx hρ)
 
-/-- **The summed classical costs by class.** A cost `d` below
-`(1 + s) (u/α · sel + u · tgt + jmp) + (1 + 1/s) rec + (prg + lin)` for every `s > 0` sums to
-`(√(u/α · Sel + u · Tgt + Jmp) + √Rec)² + (Prg + Lin)`, each capital the summed weight. -/
-theorem totalWeight_le_ledger (u ainv : ℝ≥0∞)
-    (d sel tgt jmp rec prg lin : ∀ i, Matrix (spec.In i × R.D) (spec.In i × R.D) ℂ → ℝ≥0∞)
-    (hd : ∀ i σ, σ.PosSemidef → ∀ s : ℝ, 0 < s →
-      d i σ ≤ ENNReal.ofReal (1 + s) * (ainv * u * sel i σ + u * tgt i σ + jmp i σ) +
-        ENNReal.ofReal (1 + s⁻¹) * rec i σ + (prg i σ + lin i σ))
-    (x : QuantumComp L spec X A) {ρ : Matrix (A × R.D) (A × R.D) ℂ} (hρ : ρ.PosSemidef) :
-    R.totalWeight I d x ρ ≤
-      ((ainv * u * R.totalWeight I sel x ρ + u * R.totalWeight I tgt x ρ +
-          R.totalWeight I jmp x ρ) ^ (2⁻¹ : ℝ) + R.totalWeight I rec x ρ ^ (2⁻¹ : ℝ)) ^ 2 +
-        (R.totalWeight I prg x ρ + R.totalWeight I lin x ρ) := by
-  refine (totalWeight_le_sq_add R I d (fun i σ ↦ ainv * u * sel i σ + u * tgt i σ + jmp i σ) rec
-    (fun i σ ↦ prg i σ + lin i σ) hd x hρ).trans_eq ?_
-  simp only [Quantum.Xmss.Hybrid.totalWeight_add_weight, totalWeight_const_mul_weight]
 
 variable (Q : Matrix R.D R.D ℂ) {ι : Type*} [Fintype ι] [DecidableEq ι]
   (kind : spec.Port → Option ι) (g : R.D → ℕ)
 
-/-- **The joint event inequality of the ledger.** Quantum kinds at their own fresh densities
-(`amp ε q`), classical costs split into the classes of `totalWeight_le_ledger`:
-`w ≤ (amp ε q √(tr ρ) + √(w ρ + (√(u/α · Sel + u · Tgt + Jmp) + √Rec)² + Prg + Lin))²`. -/
-theorem eventWeight_le_ledger
-    (hg : ∀ i r t (σ : Matrix (spec.In i × R.D) (spec.In i × R.D) ℂ),
-      QuerySupportedOn (fun m : spec.In i × R.D ↦ g m.2) (Set.Iic t) σ →
-        QuerySupportedOn (fun m : spec.Out i × R.D ↦ g m.2) (Set.Iic (t + 1))
-          ((R.step i).branch r σ))
-    (ε : ι → ℝ≥0∞) (q : ι → ℕ) (K N : ℕ) (hN : ∑ k, q k + K ≤ N)
-    (hq : ∀ i k, kind i = some k → ∀ σ : Matrix (spec.In i × R.D) (spec.In i × R.D) ℂ,
-      σ.PosSemidef → QuerySupportedOn (fun m : spec.In i × R.D ↦ g m.2) (Set.Iic N) σ →
-        (∑' r, potential Q ((R.step i).branch r σ)) ^ (2⁻¹ : ℝ) ≤
-          potential Q σ ^ (2⁻¹ : ℝ) + (ε k * ENNReal.ofReal σ.trace.re) ^ (2⁻¹ : ℝ))
-    (u ainv : ℝ≥0∞)
-    (d sel tgt jmp rec prg lin : ∀ i, Matrix (spec.In i × R.D) (spec.In i × R.D) ℂ → ℝ≥0∞)
-    (hc : ∀ i, kind i = none → ∀ σ : Matrix (spec.In i × R.D) (spec.In i × R.D) ℂ,
-      σ.PosSemidef → ∑' r, potential Q ((R.step i).branch r σ) ≤ potential Q σ + d i σ)
-    (hd : ∀ i σ, σ.PosSemidef → ∀ s : ℝ, 0 < s →
-      d i σ ≤ ENNReal.ofReal (1 + s) * (ainv * u * sel i σ + u * tgt i σ + jmp i σ) +
-        ENNReal.ofReal (1 + s⁻¹) * rec i σ + (prg i σ + lin i σ))
-    (x : QuantumComp L spec X A)
-    (hxq : ∀ k, IFreeM.IsChargeBound x (portCharge (kindCharge kind (some k))) (q k))
-    (hxK : IFreeM.IsChargeBound x (portCharge (kindCharge kind none)) K)
-    {ρ : Matrix (A × R.D) (A × R.D) ℂ} (hρ : ρ.PosSemidef)
-    (hρg : QuerySupportedOn (fun m : A × R.D ↦ g m.2) (Set.Iic 0) ρ) :
-    R.eventWeight I Q x ρ ≤
-      (amp ε q * ENNReal.ofReal ρ.trace.re ^ (2⁻¹ : ℝ) +
-        (potential Q ρ + (((ainv * u * R.totalWeight I sel x ρ + u * R.totalWeight I tgt x ρ +
-            R.totalWeight I jmp x ρ) ^ (2⁻¹ : ℝ) + R.totalWeight I rec x ρ ^ (2⁻¹ : ℝ)) ^ 2 +
-          (R.totalWeight I prg x ρ + R.totalWeight I lin x ρ))) ^ (2⁻¹ : ℝ)) ^ 2 := by
-  have h := rpow_inv_two_eventWeight_le_kinds R I Q kind g hg ε d q K N hN hq hc x hxq hxK hρ hρg
-  have h' := ENNReal.rpow_le_rpow (h.trans (add_le_add le_rfl (ENNReal.rpow_le_rpow
-    (add_le_add le_rfl (totalWeight_le_ledger R I u ainv d sel tgt jmp rec prg lin hd x hρ))
-    (by norm_num)))) (by norm_num : (0 : ℝ) ≤ 2)
-  rwa [rpow_inv_two_rpow_two, ENNReal.rpow_two] at h'
 
 end ledger
 
@@ -331,58 +279,6 @@ variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
   {S : Type} [Fintype S] [DecidableEq S] {M' : Type} [Fintype M'] [DecidableEq M']
   {L : LocalSig.{u, v}} {Wf : QReg → Type w} {A : QReg}
 
-/-- **The ledger on runtime 2.** The existing graded event bound of the hardwired runtime with
-record ports (`eventWeight_runtimeR_le`): `√(6 ε n)` per sponge call, `ε n` the fresh density of
-the event slices (fixed target and price, no `1/α`); the classical read and program costs, below
-the ledger classes of `totalWeight_le_ledger` at every port, give
-`w ≤ (∑ₙ √(6 εₙ) + √((√(u/α · Sel + u · Tgt + Jmp) + √Rec)² + Prg + Lin))²`. -/
-theorem eventWeight_runtimeR_le_ledger (B : Set (HwReg X Z (Finset S × M')))
-    [DecidablePred (· ∈ B)] (hB : LabelFree X Z S M' B) (hup : ∀ W m, UpClosed (slice B W m))
-    (m₀ : Finset S × M')
-    (hempty : ((Database.empty, Database.empty, Database.empty), hwEmpty X Z, m₀) ∉ B)
-    {q K : ℕ} (ε : ℕ → ℝ≥0∞) (hεtop : ∀ n < q, ε n ≠ ⊤)
-    (hε : ∀ n < q, ∀ W m, FreshBound (slice B W m) (n + K + 1) (ε n))
-    (dR : HwRead X Z (Finset S × M') → Matrix (Unit × HwReg X Z (Finset S × M'))
-      (Unit × HwReg X Z (Finset S × M')) ℂ → ℝ≥0∞)
-    (dP : HwProg X Z → Matrix (Unit × HwReg X Z (Finset S × M'))
-      (Unit × HwReg X Z (Finset S × M')) ℂ → ℝ≥0∞)
-    (hdR : ∀ c σ, σ.PosSemidef → ∑' r, potential (hwProjector B)
-      (MatrixMap.conj (hwReadKraus c r) σ) ≤ potential (hwProjector B) σ + dR c σ)
-    (hdP : ∀ c σ, σ.PosSemidef → ∑' r, potential (hwProjector B)
-      (MatrixMap.conj (hwProgKraus c r) σ) ≤ potential (hwProjector B) σ + dP c σ)
-    (u ainv : ℝ≥0∞)
-    (sel tgt jmp rec prg lin : ∀ i : (recHwSpec X Z S M').Port,
-      Matrix ((recHwSpec X Z S M').In i × QReg.of (HwReg X Z (Finset S × M')))
-        ((recHwSpec X Z S M').In i × QReg.of (HwReg X Z (Finset S × M'))) ℂ → ℝ≥0∞)
-    (hd : ∀ i σ, σ.PosSemidef → ∀ s : ℝ, 0 < s →
-      extWeight (hwCost dR dP) i σ ≤
-        ENNReal.ofReal (1 + s) * (ainv * u * sel i σ + u * tgt i σ + jmp i σ) +
-          ENNReal.ofReal (1 + s⁻¹) * rec i σ + (prg i σ + lin i σ))
-    (I : L.Interp) (x : QuantumComp L (recHwSpec X Z S M') Wf A)
-    (hxq : IFreeM.IsChargeBound x
-      (portCharge fun i ↦ if extCls X Z (Finset S × M') (recSpec S M') i then 0 else 1) q)
-    (hxK : IFreeM.IsChargeBound x
-      (portCharge fun i ↦ if extCls X Z (Finset S × M') (recSpec S M') i then 1 else 0) K)
-    (ρ : SubState A) :
-    (runtimeR m₀).eventWeight I (hwProjector B) x
-        (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix) ≤
-      (∑ n ∈ Finset.range q, (6 * ε n) ^ (2⁻¹ : ℝ) +
-        (((ainv * u * (runtimeR m₀).totalWeight I sel x
-                (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix) +
-              u * (runtimeR m₀).totalWeight I tgt x
-                (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix) +
-              (runtimeR m₀).totalWeight I jmp x
-                (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix)) ^ (2⁻¹ : ℝ) +
-            (runtimeR m₀).totalWeight I rec x
-              (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 +
-          ((runtimeR m₀).totalWeight I prg x
-              (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix) +
-            (runtimeR m₀).totalWeight I lin x
-              (ρ.matrix ⊗ₖ (runtimeR (X := X) (Z := Z) m₀).init.matrix))) ^ (2⁻¹ : ℝ)) ^ 2 :=
-  (eventWeight_runtimeR_le B hB hup m₀ hempty ε hεtop hε dR dP hdR hdP I x hxq hxK ρ).trans
-    (pow_le_pow_left₀ zero_le (add_le_add le_rfl (ENNReal.rpow_le_rpow
-      (totalWeight_le_ledger (runtimeR m₀) I u ainv _ sel tgt jmp rec prg lin hd x
-        (ρ.prod (runtimeR (X := X) (Z := Z) m₀).init).posSemidef) (by norm_num))) 2)
 
 end runtime
 

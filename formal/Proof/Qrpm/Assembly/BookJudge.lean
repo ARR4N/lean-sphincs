@@ -2,6 +2,7 @@ module
 
 public import Proof.Qrpm.Assembly.Book
 public import Proof.Qrom.Assembly.PageJudge
+public import Proof.Qrom.Assembly.WinHit
 
 @[expose] public section
 

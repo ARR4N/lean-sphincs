@@ -1,6 +1,7 @@
 module
 
-public import Proof.Qrom.Assembly.Prior
+public import Proof.Quantum.Stopped.Diagonal
+public import Proof.Quantum.Stopped.GradesRuntime
 public import Proof.Quantum.Stopped.Prior
 public import Proof.Quantum.StaticWave.Support
 public import Proof.Quantum.Sponge.Oracle.Hardwired.Potential
@@ -345,10 +346,6 @@ theorem address_notMem_nonDigest {x : List UInt8} (hx : x.length = 120) :
 
 variable (p : Profile) (H : Digests) (P : Word) (T : Table)
 
-theorem label_notMem_nonDigest (d : Digest.Cell) : label p H P T d ∉ nonDigest :=
-  address_notMem_nonDigest
-    (length_addr (P := P.toList) Vector.length_toList
-      (key_spec p (publicH_length H) P T zeroBases).2.2.2.2.2 d.1 d.2)
 
 /-- The growth of the QROM prior grade along `runtimeR`. -/
 theorem growth_nonDigest {S : Type} [Fintype S] [DecidableEq S] {M : Type} [Fintype M]
@@ -357,20 +354,6 @@ theorem growth_nonDigest {S : Type} [Fintype S] [DecidableEq S] {M : Type} [Fint
       (priorGrade nonDigest) (priorCost nonDigest) :=
   growth nonDigest m₀
 
-/-- **The prior window mass of the QROM runtime.** The runtime version of `Assembly.prior`: the
-records are the compressed and hardwired `h` cells of the register, the message may depend on the
-basis state. -/
-theorem prior_runtime {N W : Type} [Fintype N] [DecidableEq N] [Fintype W]
-    (m : W × HwReg DigestResponse Address N → Req) {t : ℕ}
-    {σ : Matrix (W × HwReg DigestResponse Address N) (W × HwReg DigestResponse Address N) ℂ}
-    (hpsd : σ.PosSemidef)
-    (hσ : QuerySupportedOn (fun a ↦ priorGrade nonDigest a.2) (Set.Iic t) σ) :
-    avg (fun b ↦ diagMass {a | ∃ z ∈ window (fun r ↦ label p H P T (m a, r)) b (limit p),
-      (a.2.1.1 z).isSome ∨ (a.2.2.1.1 z).isSome} σ) ≤
-      Stopped.Grades.priorRate t (limit p) * ENNReal.ofReal σ.trace.re :=
-  avg_diagMass_prior_le nonDigest hpsd hσ (fun a r ↦ label p H P T (m a, r))
-    (fun _ _ _ h ↦ (Prod.mk.inj (label_injective p H P T h)).2)
-    (fun _ _ ↦ label_notMem_nonDigest p H P T _) (limit p)
 
 end qrom
 

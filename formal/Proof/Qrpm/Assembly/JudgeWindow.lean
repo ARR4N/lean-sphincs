@@ -150,75 +150,8 @@ theorem stepsKeepNoBot_recStep :
   stepsKeepNoBot_of_kraus _ (fun T m ↦ recKraus T m) (fun T m ↦ recStep_branch T m)
     fun _ _ m' m hK hm ↦ noBot_of_clsKraus _ _ (fun _ ↦ 1) (fun _ ↦ keepsNoBot_one) m' m hK hm
 
-/-- **Held reads against the QRPM event on runtime 2 with record ports.** -/
-theorem runtimeR_le_qrpm (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N t n : ℕ}
-    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 160)}
-    {covTail : Hw X Z → Finset S × M' → List X → Bool} {d : Multiset ForsPrice.View}
-    (Inv : Hw X Z × (Finset S × M') → Prop) {α : Type} [MeasurableSpace α] {W : Set α}
-    (hW : MeasurableSet W) (m₀ : Finset S × M') {A Bq : QReg}
-    (x : QComp (recHwSpec X Z S M') A Bq α)
-    (hx : Held (LeafGood (Event.qrpmBad π Nh structTgt covTail d) Inv W 920 920 920) x [])
-    (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
-    (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
-    (htn : t + n ≤ N) (ρ : SubState (A × HwReg X Z (Finset S × M')))
-    (hs : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ m.2)
-      {s | NoBotDb s.1 ∧ Inv s.2}
-      (MatrixMap.conj ((1 : Matrix A A ℂ) ⊗ₖ compressReg X Z (Finset S × M')) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ dbGrade m.2.1) (Set.Iic t)
-      ρ.matrix) :
-    ((runtimeR m₀).run₂ .instruments x).outcomeMeasure ρ W ≤
-      (n * (Event.qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ) +
-        (QuantumRuntime.potential (hwProjector (Event.qrpmBad π Nh structTgt covTail d))
-            ρ.matrix + n * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
-              ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
-  have h1 := outcomeMeasure_le_eventWeight (hwEmpty X Z) m₀ recStep
-    (Event.qrpmBad π Nh structTgt covTail d) Inv hW 920 920 920 x hx ρ hs
-  have h2 := Event.rpow_inv_two_eventWeight_qrpmReads_le (Nh := Nh) (structTgt := structTgt)
-    (covTail := covTail) (d := d) (T := recSpec S M') hπ (hwEmpty KeccakRate KeccakCapacity) m₀ recStep stepsKeepNoBot_recStep
-    (fun T r n σ hσ ↦ querySupportedOn_recStep T r n σ hσ) N .instruments x hcalls hkeep htn
-    ρ.posSemidef hg (hs.mono fun s h ↦ h.1)
-  have h3 := ENNReal.rpow_le_rpow h2 (by norm_num : (0 : ℝ) ≤ 2)
-  rw [rpow_inv_two_rpow_two, ENNReal.rpow_two] at h3
-  exact h1.trans (add_le_add h3 le_rfl)
 
 end record
 
-/-- **The judge against the QRPM event**: from the state before the verifier, of database grade
-at most `t` with no empty decompressed cell and in the invariant `Inv`, if every register of `Inv`
-on which the held verifier accepts the fresh forgery is in `qrpmBad`, the winning mass is at most
-`(n √(ε tr ρ) + √(potential ρ + n keepCost ε tr ρ))² + readError · tr ρ`, `n = 3 · 920`,
-`ε = qrpmRate (Nh + (N + 1)) d`. -/
-theorem judge_le_qrpm (hπ : PermGood π 18) {Nh N t : ℕ}
-    {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 160)}
-    {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
-    {d : letI := p.params; Multiset ForsPrice.View}
-    (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
-    (hIncl : ∀ s : Store p M, Inv s.2 →
-      heldEval π (hwView s.2.1 s.1) (verifyProg P T (judgeKey p P y) o.1) = some true →
-        fresh o → s ∈ (letI := p.params; Event.qrpmBad π Nh structTgt covTail d))
-    (ρ : SubState (U × Store p M))
-    (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ Inv s.2}
-      (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
-        compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic t) ρ.matrix)
-    (htn : t + 3 * 920 ≤ N) :
-    letI := p.params
-    letI : MeasurableSpace (Output × Bool) := ⊤
-    ((oracle p m₀).run₂ .instruments (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M))
-        o)).outcomeMeasure ρ Won ≤
-      ((3 * 920 : ℕ) * (Event.qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.matrix.trace.re) ^
-          (2⁻¹ : ℝ) +
-        (QuantumRuntime.potential (hwProjector (Event.qrpmBad π Nh structTgt covTail d))
-            ρ.matrix + (3 * 920 : ℕ) * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
-              ENNReal.ofReal ρ.matrix.trace.re) ^ (2⁻¹ : ℝ)) ^ 2 +
-        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re := by
-  let := p.params
-  let : MeasurableSpace (Output × Bool) := ⊤
-  have hx := judge_held (M := M) π p P T y f o (Event.qrpmBad π Nh structTgt covTail d) Inv hIncl
-  have hc := judge_calls (M := M) π p P T y f o
-  have hk := judge_nonKeep (M := M) π p P T y f o
-  exact runtimeR_le_qrpm π hπ Inv MeasurableSpace.measurableSet_top (∅, m₀) _ hx hc hk htn ρ hs hg
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

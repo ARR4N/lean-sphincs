@@ -28,23 +28,5 @@ theorem frozen_le_monitored (b : Adversary Ports) :
   rw [avg_add, avg_const]
   exact add_le_add (avg_mono (cleanWin_le_programmed p us uv b m)) le_rfl
 
-private theorem transfer (b : Adversary Ports) : rpmReduction p q (avg (frozenWin p b)) ≤
-    rpmReduction p q (monitored p us uv m b + publicLoss p) := by
-  unfold rpmReduction
-  have h := frozen_le_monitored p us uv m b
-  gcongr
-
-theorem rpmWin_to_monitored {a : Adversary Ports} (ha : Bounded a q p.limit) :
-    ∃ b : Adversary Ports, Bounded b q p.limit ∧
-      rpmWin p a ≤ rpmReduction p q (monitored p us uv m b + publicLoss p) := by
-  obtain ⟨b,hb,h⟩ := rpmWin_to_frozenWin p ha
-  exact ⟨b,hb,h.trans (transfer p us uv m b)⟩
-
-theorem rpmChoiceWin_to_monitored {a : Adversary (fun _ : Unit ↦ Choice.rpmChoiceReg (X × Z))}
-    (ha : Bounded a q p.limit) :
-    ∃ b : Adversary Ports, Bounded b (2*q) p.limit ∧
-      Choice.rpmChoiceWin p a ≤ rpmReduction p (2*q) (monitored p us uv m b + publicLoss p) := by
-  obtain ⟨b,hb,h⟩ := rpmChoiceWin_to_frozenWin p ha
-  exact ⟨b,hb,h.trans (transfer p us uv m b)⟩
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged

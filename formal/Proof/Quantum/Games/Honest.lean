@@ -1,6 +1,6 @@
 module
 
-public import Proof.Quantum.Compat.HashScheme
+public import Proof.Quantum.Compat.Oracles
 public import Proof.Spec.Twin
 public import Proof.Generic.Definitions
 

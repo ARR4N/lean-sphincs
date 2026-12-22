@@ -2,7 +2,7 @@ module
 
 public import Proof.Qrom.Assembly.CommitCore
 public import Proof.Quantum.StaticWave.GraphCalls
-public import Proof.Quantum.Selection.QromAddress
+public import Proof.Quantum.Selection.Keys
 public import Proof.Qrom.Simulate
 public import Proof.Spec.Codec
 public import Proof.Qrom.Assembly.Graph
@@ -162,10 +162,6 @@ def AgreeTrials (f f' : QueryImpl HashSpec Id) : Prop :=
   ∀ i : Index, Landed i → ∀ (l : Layer) (c : ℕ), c < selectionCutoff →
     f (trialInput P data i l c).val = f' (trialInput P data i l c).val
 
-theorem agreeTrials_tableOf {α : Type} [DecidableEq α] (cell : HashInput → α)
-    {H H' : α → HashOutput} (h : ∀ z ∈ trialCells P data cell, H z = H' z) :
-    AgreeTrials P data (tableOf cell H) (tableOf cell H') :=
-  fun _ hi l _ hc => h _ (trialInput_mem_trialCells P data cell hi l hc)
 
 /-- **Committedness reads the table only at the honest trials.** -/
 theorem committed_congr {f f' : QueryImpl HashSpec Id} (h : AgreeTrials P data f f') :
@@ -352,27 +348,6 @@ end committed
 
 /-! ### The bound -/
 
-/-- **The committed-table bound.** A uniform table `G : α → β`, read at the cell of an input and
-projected to its first `256` bits with `F` values per output, is not committed with probability at
-most `2^-73`, whenever there are at most `2^31` active keys. -/
-theorem prob_not_committed_le {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
-    [Nonempty β] [SampleableType (α → β)] (cell : HashInput → α) (hcell : SeparatesTrials cell)
-    (proj : β → HashOutput) (F : ℕ) (hfib : ∀ y, #{s | proj s = y} = F)
-    (hkeys : keyBound ≤ 2 ^ 31) :
-    Pr{let G ← $ᵗ (α → β)}[¬Committed P data (tableOf cell fun z => proj (G z))] ≤
-      ((2 : ℝ≥0∞) ^ 73)⁻¹ := by
-  have hq : ∀ G : α → β, ¬Committed P data (tableOf cell fun z => proj (G z)) →
-      ∃ key ∈ activeKeys, KeyBad selectionCutoff fun c => proj (G (cell (keyTrial P data key c))) := by
-    intro G hG
-    rw [not_committed_iff] at hG
-    obtain ⟨key, hk, hb⟩ := hG
-    refine ⟨key, hk, (keyBad_congr fun c _ => ?_).1 hb⟩
-    rfl
-  refine (prob_mono_uniform hq).trans ?_
-  refine (prob_exists_keyBad_le proj F hfib activeKeys
-    (fun key c => cell (keyTrial P data key c)) ?_).trans ?_
-  · exact fun _ _ c hc c' hc' h => (cell_keyTrial_inj P data hcell hc hc' h).2
-  · exact budget_le (card_activeKeys_le.trans hkeys)
 
 /-! ### The QROM digest table -/
 
@@ -382,17 +357,11 @@ def trialAddrs : Finset Address := trialCells P data address
 /-- The honest trial addresses as a finite type. -/
 abbrev TrialAddr := {a : Address // a ∈ trialAddrs P data}
 
-theorem separates_address : SeparatesTrials address :=
-  fun x y hx hy _ _ h => address_inj_short x y hx hy h
-
-theorem card_trialAddrs : #(trialAddrs P data) = #activeKeys * selectionCutoff :=
-  card_trialCells P data separates_address
 
 theorem card_trialAddr_le (hkeys : keyBound ≤ 2 ^ 31) : Fintype.card (TrialAddr P data) ≤ 2 ^ 50 := by
   rw [Fintype.card_coe]
   exact card_trialCells_le P data address hkeys
 
-theorem xorTable_eq (H : Digests) : xorTable H = tableOf address fun z => Graph.out (H z) := rfl
 
 theorem card_out_fiber (y : HashOutput) :
     #{s : _root_.Quantum.Qrom.DigestResponse | Graph.out s = y} = 1 := by
@@ -404,21 +373,6 @@ theorem card_out_fiber (y : HashOutput) :
   rw [← hs]
   exact ((bitsEquiv 256).apply_symm_apply s).symm
 
-/-- **QROM**: the uniform digest table is not committed with probability at most `2^-73`. -/
-theorem prob_not_committed_xor [SampleableType Digests] (hkeys : keyBound ≤ 2 ^ 31) :
-    Pr{let H ← $ᵗ Digests}[¬Committed P data (xorTable H)] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
-  prob_not_committed_le P data address separates_address Graph.out 1 card_out_fiber hkeys
-
-/-- Off the honest trial addresses the digest table does not affect committedness. -/
-theorem committed_congr_xor {H H' : Digests} (h : ∀ a ∈ trialAddrs P data, H a = H' a) :
-    Committed P data (xorTable H) ↔ Committed P data (xorTable H') :=
-  committed_congr P data (agreeTrials_tableOf P data address fun z hz => congrArg Graph.out (h z hz))
-
-/-- Off the honest trial addresses the digest table does not affect the selections. -/
-theorem selection_congr_xor {H H' : Digests} (h : ∀ a ∈ trialAddrs P data, H a = H' a)
-    {i : Index} (hi : Landed i) (l : Layer) :
-    selection P data (xorTable H) i l = selection P data (xorTable H') i l :=
-  selection_congr P data (agreeTrials_tableOf P data address fun z hz => congrArg Graph.out (h z hz)) hi l
 
 end scheme
 
@@ -434,13 +388,6 @@ theorem keyBound_profile_le (p : Spec.Profile) : @keyBound p.params ≤ 2 ^ 31 :
     rw [keyBound_automated]
     norm_num
 
-/-- **QROM, per profile.** -/
-theorem prob_not_committed_xor_profile (p : Spec.Profile) [SampleableType Digests] :
-    letI := p.params
-    ∀ (P : PublicParameter) (data : PublicData),
-      Pr{let H ← $ᵗ Digests}[¬Committed P data (xorTable H)] ≤ ((2 : ℝ≥0∞) ^ 73)⁻¹ :=
-  letI := p.params
-  fun P data => prob_not_committed_xor P data (keyBound_profile_le p)
 
 /-- At most `2^50` honest trial addresses, per profile. -/
 theorem card_trialAddr_profile (p : Spec.Profile) :

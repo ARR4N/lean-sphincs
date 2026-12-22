@@ -1,7 +1,6 @@
 module
 
 public import Proof.Qrpm.Assembly.JudgeCore
-public import Proof.Qrom.Assembly.JudgeMask
 
 @[expose] public section
 

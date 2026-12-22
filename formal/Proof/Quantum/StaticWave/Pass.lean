@@ -3,6 +3,8 @@ module
 public import Proof.Quantum.StaticWave.Project
 public import Proof.Quantum.Stopped.TranslateCost
 public import Proof.Quantum.Stopped.Bytes
+public import Proof.Quantum.Stopped.Prior
+public import Proof.Quantum.Stopped.GradesBudget
 
 @[expose] public section
 

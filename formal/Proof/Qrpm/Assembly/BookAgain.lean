@@ -34,7 +34,6 @@ variable {M : Type} [Fintype M] [DecidableEq M] (π : Equiv.Perm (X × Z)) (p : 
   (price : Multiset (@ForsPrice.View p.params) → ℝ≥0∞) (v : ℝ≥0∞) (C : ℕ) (room : ℕ → ℕ)
 
 local notation "I₀" => ((∅ : Finset (@Paths.Joint.Coord p.params)), m₀)
-local notation "Ac" => account (M := M) π p P T y f t
 local notation "Aw" => accountWith (M := M) π p P T y f t B price v C room
 
 /-- **One more remaining signature does not decrease the bound** of `accountWith`. -/
@@ -48,11 +47,6 @@ theorem bound_le_succWith (hB : Laws (M := M) π p P T y t B)
   · exact forecast_weaken hprice
   · exact add_le_add le_rfl (mul_le_mul' (by exact_mod_cast Nat.le_succ s) le_rfl)
 
-/-- **One more remaining signature does not decrease the bound.** -/
-theorem bound_le_succ (j : @Journal p.params) (q s : ℕ) {B : QReg} (σ : SubState (B × Store p M)) :
-    (Ac).bound j q s σ ≤ (Ac).bound j q (s + 1) σ :=
-  letI := p.params
-  bound_le_succWith π p P T y f t _ _ _ _ _ (laws_bad π p P T y f t) price_mono j q s σ
 
 /-- **The bound through a repeated request** of `accountWith`: a request already in the memo
 repeats the scan of
@@ -105,17 +99,5 @@ theorem repeat_requestWith (hB : Laws (M := M) π p P T y t B)
     hsav
     hl' hτ hgτ).trans (bound_le_succWith π p P T y f t B price v C room hB hprice j q s τ)
 
-/-- **The bound through a repeated request**. -/
-theorem repeat_request {j : @Journal p.params} {l : Log} {mo : Memo} {q s : ℕ}
-    {ρ : SubState (A × Store p M)} {w : Word} (hp : Prepared π p P T y f t)
-    (hv : Valid π p P T y f t j l mo q (s + 1) ρ) (hm : mo m = some w)
-    (hF : ∀ r, Payoff (F r))
-    (hcont : ∀ r j σ, Valid π p P T y f t j (l ++ [(m,r)]) mo q s (A := QReg.of (U × E)) σ →
-      F r σ ^ (2⁻¹ : ℝ) ≤ (Ac).bound (A := QReg.of (U × E)) j q s σ) :
-    (∑' r, F r ((Cut.request (Pruning.oracle p m₀) (Pruning.world p T y f)
-      (Pruning.issue π p P T us) m E e w).post ρ r)) ^ (2⁻¹ : ℝ) ≤ (Ac).bound j q (s + 1) ρ :=
-  letI := p.params
-  repeat_requestWith π p P T y f t us m₀ m e _ _ _ _ _ (laws_bad π p P T y f t) price_mono hp hv hm
-    hF hcont
 
 end leanSphincs.QuantumGame.Qrpm.Book

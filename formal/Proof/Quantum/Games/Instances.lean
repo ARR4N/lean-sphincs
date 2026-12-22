@@ -34,10 +34,5 @@ theorem sampledWin_qrpm (p : Profile) (a : Adversary (rpmReg (X × Z))) :
   rw [sampledWin_uniform, avg_prod, permutationWin_eq]
   rfl
 
-theorem sampledWin_qrom (enc : Bytes → D) (p : Profile) (a : Adversary (romReg D)) :
-    sampledWin (uniform (HashWorld D)) quantumHashes (hashHonest enc p) a = romAt enc p a := by
-  rw [sampledWin_uniform, avg_prod]
-  exact avg_congr fun H ↦ avg_prod (fun t ↦ winOf (quantumHashes (D := D) (H,t))
-    (hashHonest enc p (H,t)) a)
 
 end leanSphincs.QuantumGame

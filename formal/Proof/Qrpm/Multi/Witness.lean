@@ -87,19 +87,6 @@ theorem hitBad7_mono (h : ∀ t x, hit t x → hit' t x) : HitBad7 π hit ⊆ Hi
 theorem HitBad7.mono (hE : ExtendsAll U U') (h : U' ∈ HitBad7 π hit) : U ∈ HitBad7 π hit :=
   h.imp (fun hb hg ↦ hb (hg.mono hE.1)) fun ⟨t, x, ht, hr⟩ ↦ ⟨t, x, ht, hr.mono hE⟩
 
-theorem upClosed_hitBad7 [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z] :
-    UpClosed (HitBad7 π hit) where
-  h D hD _ u hz := HitBad7.mono (extendsAll_update_h D hz u) hD
-  k D hD _ u hx := HitBad7.mono (extendsAll_update_k D hx u) hD
-  k' D hD _ u hx := HitBad7.mono (extendsAll_update_k' D hx u) hD
-
-/-- The empty triple is in no short hit event. -/
-theorem not_mem_hitBad7_emptyDbs : (emptyDbs : Dbs X Z) ∉ HitBad7 π hit := by
-  rintro (hb | ⟨t, x, -, hr⟩)
-  · exact not_mem_targetBad7_emptyDbs (π := π) (out := (id : X → X))
-      (tgt := fun _ ↦ (none : Option X)) (.inl hb)
-  · exact not_mem_targetBad7_emptyDbs (π := π) (out := (id : X → X))
-      (tgt := fun _ ↦ some x) (.inr ⟨t, x, rfl, hr⟩)
 
 end Event
 

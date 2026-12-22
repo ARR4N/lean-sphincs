@@ -2,7 +2,8 @@ module
 
 public import Proof.Qrpm.Assembly.BookClear
 public import Proof.Qrpm.Assembly.BookFreshRule
-public import Proof.Qrpm.Assembly.BookBackward
+public import Proof.Qrpm.Assembly.BookAccess
+public import Proof.Qrpm.Assembly.LiveStep
 public import Proof.Qrpm.Assembly.BookAgain
 
 @[expose] public section
@@ -86,33 +87,6 @@ theorem fresh_oneWith (hp : Prepared π p P T y f t)
   · have hb := hfr hp m e w k hk j l mo q s L ρ' hm hcont hfit hsav hst' ⟨hpages, n, hn, hg'⟩ hfresh
     exact hb.trans (Cut.reserve_mono hbank (mul_le_mul' le_rfl hle) hle le_rfl le_rfl)
 
-/-- **One word of a fresh request** for the scalar account. -/
-theorem fresh_one (hp : Prepared π p P T y f t) (hfr : FreshRule (M := M) π p P T y f t us m₀)
-    {A E : QReg} (m : Req) (e : A ≃ U × E) (w : Word) {j : @Journal p.params} {l : Log}
-    {mo : Cut.Memo} {q s : ℕ} {L : List Trial.Call} {n : ℕ} {ρ ρ' : SubState (A × Store p M)}
-    (hm : mo m = none)
-    (hfit : letI := p.params; Journal.Fits (valid π p P T y t) (reply p P T y) j l mo)
-    (hsav : Saved π p P T y f j L) (hpages : L.length + (s + 1) * limit p ≤ 2^37)
-    (hn : n + q + calls p (s + 1) ≤ 2^72)
-    (k : Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞) (hk : ∀ r, Cut.Payoff (k r))
-    (hcont : ∀ r (j' : @Journal p.params) (τ : SubState (QReg.of (U × E) × Store p M)),
-      Valid π p P T y f t j' (l ++ [(m,r)]) (Function.update mo m (some w)) q s τ →
-        k r τ ^ (2⁻¹ : ℝ) ≤ (account (M := M) π p P T y f t).bound j' q s τ)
-    (hle : Cut.wt ρ' ≤ Cut.wt ρ)
-    (hbank : (account (M := M) π p P T y f t).bank j (s + 1) ρ' ≤
-      (account (M := M) π p P T y f t).bank j (s + 1) ρ)
-    (halt : Cut.wt ρ' ≤ ((2 : ℝ≥0∞) ^ 512)⁻¹ * Cut.wt ρ ∨
-      ((letI := p.params; State π p P T y f t j.batches L ρ') ∧
-        Trial.Graded π p (material p P T) y f n ρ' ∧
-        QuerySupportedOn Prod.snd
-          (letI := p.params;
-            Trial.FreshAll (Trial.cells (Trial.dinp p P T y f m) (window id (base w) (limit p))))
-          ρ'.matrix)) :
-    (∑' r, k r ((Cut.request (oracle p m₀) (world p T y f) (Pruning.issue π p P T us) m E e w).post
-      ρ' r)) ^ (2⁻¹ : ℝ) ≤ (account (M := M) π p P T y f t).bound j q (s + 1) ρ :=
-  letI := p.params
-  fresh_oneWith π p P T y f t us m₀ _ _ _ _ _ hp hfr m e w hm hfit hsav hpages hn k hk hcont hle
-    hbank halt
 
 theorem wt_retain_inst {α : Type} [Fintype α] (i : DecidableEq α) (G : Set α) (ρ : SubState α) :
     Cut.wt (@Cut.retain α _ i G ρ) ≤ Cut.wt ρ := by
@@ -134,13 +108,6 @@ theorem bank_retain_instWith {A : QReg} (i : DecidableEq (A × Store p M)) (j : 
   let _ := p.params
   exact avg_mono fun _ ↦ mass_retain_inst p i _ G ρ
 
-/-- Projecting lowers the bank. -/
-theorem bank_retain_inst {A : QReg} (i : DecidableEq (A × Store p M)) (j : @Journal p.params)
-    (s : ℕ) (G : Set (A × Store p M)) (ρ : SubState (A × Store p M)) :
-    (account (M := M) π p P T y f t).bank j s (@Cut.retain _ _ i G ρ) ≤
-      (account (M := M) π p P T y f t).bank j s ρ :=
-  letI := p.params
-  bank_retain_instWith π p P T y f t _ _ _ _ _ i j s G ρ
 
 /-- **A fresh request**, averaged over its new word, stays within the bound. -/
 theorem fresh_issueWith (hp : Prepared π p P T y f t)
@@ -169,23 +136,6 @@ theorem fresh_issueWith (hp : Prepared π p P T y f t)
     (bank_retain_instWith π p P T y f t B price v C room inst j _ _ ρ)
     (clear_alternative (inst := inst) π p P T y f t m w hst hg)
 
-/-- **A fresh request**, averaged over its new word, stays within the bound. -/
-theorem fresh_issue (hp : Prepared π p P T y f t) (hfr : FreshRule (M := M) π p P T y f t us m₀)
-    {A E : QReg} (m : Req) (e : A ≃ U × E) (j : @Journal p.params) (l : Log) (mo : Cut.Memo)
-    (q s : ℕ) {inst : DecidableEq (A × Store p M)} (ρ : SubState (A × Store p M)) (hs : 1 ≤ s)
-    (hv : Valid π p P T y f t j l mo q s ρ) (hm : mo m = none)
-    (k : Cut.Memo → Resp → SubState (QReg.of (U × E) × Store p M) → ℝ≥0∞)
-    (hk : ∀ t' r, Cut.Payoff (k t' r))
-    (hcont : ∀ t' r (j' : @Journal p.params) (τ : SubState (QReg.of (U × E) × Store p M)),
-      Valid π p P T y f t j' (l ++ [(m,r)]) t' q (s-1) τ →
-        k t' r τ ^ (2⁻¹ : ℝ) ≤ (account (M := M) π p P T y f t).bound j' q (s-1) τ) :
-    (avg fun w : Word ↦ ∑' r, k (Function.update mo m (some w)) r
-      ((Cut.request (oracle p m₀) (world p T y f) (Pruning.issue π p P T us) m E e w).post
-        (@Cut.retain _ _ inst (FixedSplit.clearOff M π p P y f (reg π p P T y t) A m w) ρ) r)) ^
-          (2⁻¹ : ℝ) ≤
-      (account (M := M) π p P T y f t).bound j q s ρ :=
-  letI := p.params
-  fresh_issueWith π p P T y f t us m₀ _ _ _ _ _ hp hfr m e j l mo q s ρ hs hv hm k hk hcont
 
 /-- **The request rule of `accountWith B price v C room`** on a prepared world, for bank
 laws, monotone price and the fresh-request rule: repeated requests by
@@ -226,12 +176,5 @@ theorem issue_ruleWith (hp : Prepared π p P T y f t) (hB : Laws (M := M) π p P
     unfold Cut.Account.bound at h
     exact h
 
-/-- **The request rule of the book** on a prepared world. -/
-theorem issue_rule (hp : Prepared π p P T y f t) (hfr : FreshRule (M := M) π p P T y f t us m₀) :
-    letI := p.params
-    Cut.IssueRule (oracle p m₀) (world p T y f) (issue π p P T us)
-      (FixedSplit.clearOff M π p P y f (reg π p P T y t)) (bookR π p P T y f t m₀) :=
-  letI := p.params
-  issue_ruleWith π p P T y f t us m₀ _ _ _ _ _ hp (laws_bad π p P T y f t) price_mono hfr
 
 end leanSphincs.QuantumGame.Qrpm.Book

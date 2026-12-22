@@ -92,14 +92,6 @@ theorem allCalls_trials {a : Cell} (ha : Landed (ix a)) :
       (trials A d a leanSphincs.Quantum.Selection.selectionCutoff) :=
   allCalls_sequenceFin _ fun l ↦ allCalls_tryWord A d ha l _ 0 (by omega)
 
-/-- **The answers of the trials at `H` are the selections.** -/
-theorem eval_trials (H : Qrom.Digests) (a : Cell) :
-    (trials A d a leanSphincs.Quantum.Selection.selectionCutoff).eval (Selector.value H) =
-      fun l ↦ Commit.selection A d (leanSphincs.Quantum.Selection.xorTable H) (ix a) l := by
-  unfold trials
-  rw [eval_sequence]
-  funext l
-  exact eval_tryWord A d (leanSphincs.Quantum.Selection.xorTable H) (ix a) l _ 0
 
 /-- A landed accepted cell has a valid index. -/
 theorem landed_ix {tr : List Cell} {a : Cell} (h : accepted digestLands tr = some a) :
@@ -120,97 +112,6 @@ theorem branch_bind_single {P Q R : Type} [Fintype P] [Fintype Q] [Fintype R] {�
     (x.bind k).branch b ρ = (k y₀).branch b (x.branch y₀ ρ) := by
   erw [DSubInstrument.branch_bind_apply]
   rw [tsum_eq_single y₀ fun y hy ↦ by rw [hz y hy, map_zero]]
-
-section reads
-
-variable [Params] {S : Type} [Fintype S] [DecidableEq S] {D : S → Type} [∀ s, Fintype (D s)]
-  [∀ s, DecidableEq (D s)] (v : (s : S) → D s) (m₀ : Finset S × Selector.Memory)
-  (A : PublicParameter) (T : Finset Address) (H : Qrom.Digests) {B : QReg}
-
-/-- A read of the signer keeps the invariant. -/
-theorem keepsI_ask (x : Input) :
-    KeepsI T H ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-      (realizeT v (Staged.ask (D := D) A B x))) :=
-  keepsI_run_read m₀ T H v (address x.val) (Selector.step A x) (fun o ↦ Qrom.Graph.out (o.getD 0))
-
-/-- **A read of an honest trial address is deterministic under the invariant.** -/
-theorem ask_branch_eq_zero {x : Input} (hx : address x.val ∈ T) {y : HashOutput}
-    (hy : y ≠ Selector.value H x)
-    (ρ : Matrix (B × HwReg DigestResponse Address (Finset S × Selector.Memory))
-      (B × HwReg DigestResponse Address (Finset S × Selector.Memory)) ℂ) (hρ : SecInv T H ρ) :
-    ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-      (realizeT v (Staged.ask (D := D) A B x))).branch y ρ = 0 :=
-  read_branch_eq_zero m₀ T H v hx (Selector.step A x) (fun o ↦ Qrom.Graph.out (o.getD 0))
-    (fun e ↦ hy e.symm) ρ hρ
-
-/-- A read of an honest trial address keeps the erased label. -/
-theorem runsE_ask {x : Input} (hx : address x.val ∈ T) :
-    RunsE m₀ v T (Staged.ask (D := D) A B x) id :=
-  runsE_read m₀ v T hx (Selector.step A x) (fun o ↦ Qrom.Graph.out (o.getD 0))
-
-variable {α β : Type}
-
-/-- **The deterministic run keeps the erased label as its continuation does.** -/
-theorem runsE_runStageAt (ans : Input → HashOutput)
-    {k : α → Stage DigestResponse Address D Selector.Memory (fun _ ↦ True) B β}
-    {g : DbReg DigestResponse Address × Hw DigestResponse Address →
-      DbReg DigestResponse Address × Hw DigestResponse Address} :
-    ∀ (x : Calls α), AllCalls (fun x ↦ address x.val ∈ T) x →
-      RunsE m₀ v T (k (x.eval ans)) g →
-      RunsE m₀ v T (runStageAt ans (Staged.ask A B) k x) g
-  | .pure _, _, hk => hk
-  | .call q r, hx, hk =>
-    RunsE.bind m₀ v (runsE_ask v m₀ A T hx.1) fun _ ↦
-      runsE_runStageAt ans (r (ans q)) (hx.2 _) hk
-
-/-- **The signer's reads on the invariant are exactly the deterministic run** at the answers of
-`H`, on every branch. -/
-theorem runStage_branch_eq
-    {k : α → Stage DigestResponse Address D Selector.Memory (fun _ ↦ True) B β} (b : β) :
-    ∀ (x : Calls α), AllCalls (fun x ↦ address x.val ∈ T) x →
-    ∀ (ρ : Matrix (B × HwReg DigestResponse Address (Finset S × Selector.Memory))
-      (B × HwReg DigestResponse Address (Finset S × Selector.Memory)) ℂ), SecInv T H ρ →
-      ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-          (realizeT v (runStage (Staged.ask A B) k x))).branch b ρ =
-        ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-          (realizeT v (runStageAt (Selector.value H) (Staged.ask A B) k x))).branch b ρ
-  | .pure _, _, _, _ => rfl
-  | .call q r, hx, ρ, hρ => by
-    have e1 : (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-        (realizeT v (runStage (Staged.ask A B) k (.call q r))) =
-        ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-          (realizeT v (Staged.ask (D := D) A B q))).bind fun y ↦
-          (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-            (realizeT v (runStage (Staged.ask A B) k (r y))) := by
-      change (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-        (realizeT v ((Staged.ask A B q).bind fun y ↦ runStage (Staged.ask A B) k (r y))) = _
-      rw [realizeT_bind₂]
-      erw [run₂_bind]
-    have e2 : (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-        (realizeT v (runStageAt (Selector.value H) (Staged.ask A B) k (.call q r))) =
-        ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-          (realizeT v (Staged.ask (D := D) A B q))).bind fun _ ↦
-          (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-            (realizeT v (runStageAt (Selector.value H) (Staged.ask A B) k
-              (r (Selector.value H q)))) := by
-      change (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-        (realizeT v ((Staged.ask A B q).bind fun _ ↦
-          runStageAt (Selector.value H) (Staged.ask A B) k (r (Selector.value H q)))) = _
-      rw [realizeT_bind₂]
-      erw [run₂_bind]
-    have hz : ∀ y, y ≠ Selector.value H q →
-        ((runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-          (realizeT v (Staged.ask (D := D) A B q))).branch y ρ = 0 :=
-      fun y hy ↦ ask_branch_eq_zero v m₀ A T H hx.1 hy ρ hρ
-    rw [e1, e2]
-    exact (branch_bind_single _ _ _ ρ hz b).trans
-      ((runStage_branch_eq b (r (Selector.value H q)) (hx.2 _) _
-        (keepsI_ask v m₀ A T H q _ _ hρ)).trans (branch_bind_single _
-          (fun _ ↦ (runtimeR (X := DigestResponse) (Z := Address) m₀).run₂ .instruments
-            (realizeT v (runStageAt (Selector.value H) (Staged.ask A B) k
-              (r (Selector.value H q))))) _ ρ hz b).symm)
-
-end reads
 
 end leanSphincs.QuantumGame.Qrom.Assembly.CommitRead
 

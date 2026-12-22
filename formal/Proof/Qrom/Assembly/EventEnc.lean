@@ -1,10 +1,13 @@
 module
 
-public import Proof.Qrom.Assembly.EventTargets
+public import Proof.Qrom.Assembly.Graph
 public import Proof.Qrom.Assembly.EventTrace
 public import Proof.Classification.Reference
 public import Proof.Classification.Accepted
 public import Proof.Scheme.Code
+public import Proof.Quantum.Fibers.Digest
+public import Proof.Quantum.Fibers.Price
+public import Proof.Quantum.Compat.Oracles
 
 @[expose] public section
 
@@ -89,127 +92,18 @@ open Classical in
 noncomputable instance (P : PublicParameter) (sel : SelMem) (z : Address) :
     DecidablePred (· ∈ encTgt P sel z) := fun _ ↦ Classical.propDecidable _
 
-/-- **The Enc target has one digest**: at most `2^96` values. -/
-theorem card_encTgt_le (P : PublicParameter) (sel : SelMem) (z : Address) :
-    (Finset.univ.filter fun y ↦ y ∈ encTgt P sel z).card ≤ 2 ^ 96 := by
-  by_cases h : ∃ K, EncCell P K z
-  · obtain ⟨K, hK⟩ := h
-    cases hd : encDigest sel K z with
-    | none =>
-      refine (card_filter_eq_zero_of_not _ fun y hy ↦ ?_).le.trans (Nat.zero_le _)
-      obtain ⟨K', hK', hd'⟩ := hy
-      rw [encCell_unique hK' hK, hd] at hd'
-      cases hd'
-    | some d =>
-      refine card_filter_le_of_imp _ d fun y hy ↦ ?_
-      obtain ⟨K', hK', hd'⟩ := hy
-      rw [encCell_unique hK' hK, hd, Option.some.injEq] at hd'
-      exact hd'.symm
-  · refine (card_filter_eq_zero_of_not _ fun y hy ↦ ?_).le.trans (Nat.zero_le _)
-    obtain ⟨K, hK, -⟩ := hy
-    exact h ⟨K, hK⟩
 
 variable (P : PublicParameter) (ots : Layer → TreeIndex → LeafIndex → ChainIndex → Digest)
   (fts : ForsSecrets) (sur : Fin maxLayerHeight → Digest) (v : Act → DigestResponse)
 
-/-- **An encoding cell has no structural target**: encoding tweaks address no position. -/
-theorem structTgt_encCell {K : OtsKey} {z : Address} (h : EncCell P K z) :
-    structTgt P ots fts sur v z = ∅ := by
-  obtain ⟨m, c, hm, rfl⟩ := h
-  have hl := length_encInput P K c hm
-  rw [structTgt, unaddr_address (by omega)]
-  have hpl : (m ++ bytesBE 4 c).length ≠ 2 * hashBytes + 38 := by
-    have hb : (bytesBE 4 c).length = 4 := bytesBE_length 4 c
-    have := hashBytes_eq
-    rw [List.length_append, hb, hm]
-    omega
-  have he : targets P (refTable P ots fts sur v)
-      (tweakableHashInput P (.encoding K.1 K.2.1 K.2.2) (m ++ bytesBE 4 c)) = ∅ := by
-    unfold targets
-    rw [parseFields_tweakable _ _ _ hpl]
-    simp only [refTable, referenceTable, HiddenBridge.encoding_positionAt K]
-  ext y
-  simp only [he, Set.mem_ofPred_eq, Finset.notMem_empty, Set.mem_empty_iff_false]
 
 /-! ### The full event -/
 
 variable {M : Type}
 
-/-- The targets of a cell: structural, Enc (by the selection memory) and coverage. -/
-def tgtE (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) {Sr : Type}
-    (_W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (z : Address) :
-    Set DigestResponse :=
-  structTgt P ots fts sur v z ∪ encTgt P m.2.2 z ∪ covTgt P root S ex m.2.1 z
-
-/-- **The full QROM forgery event**: struct, Enc and coverage targets. -/
-abbrev BadE (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) (Sr : Type) :
-    Set (RomReg Address DigestResponse (Finset Sr × (M × SelMem))) :=
-  CellTargetBad (tgtE P ots fts sur v root S ex (Sr := Sr))
-
-/-- **The fresh fraction of a cell** stays `2^-160 + coverFraction S`: a cell is an encoding
-cell or has a structural target, not both. -/
-theorem card_tgtE_div_le (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) {Sr : Type}
-    (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (z : Address)
-    {inst : DecidablePred (· ∈ tgtE P ots fts sur v root S ex W m z)} :
-    ((Finset.univ.filter fun y ↦ y ∈ tgtE P ots fts sur v root S ex W m z).card : ℝ≥0∞) /
-        Fintype.card DigestResponse ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S := by
-  classical
-  let T : Set DigestResponse :=
-    if ∃ K, EncCell P K z then encTgt P m.2.2 z else structTgt P ots fts sur v z
-  have hT : (Finset.univ.filter fun y ↦ y ∈ T).card ≤ 2 ^ 96 := by
-    by_cases h : ∃ K, EncCell P K z
-    · simp only [T, h, ↓reduceIte]; exact card_encTgt_le P m.2.2 z
-    · simp only [T, h, ↓reduceIte]; exact card_structTgt_le P ots fts sur v z
-  have hsub := filter_sub (fun y ↦ y ∈ tgtE P ots fts sur v root S ex W m z)
-    (fun y ↦ y ∈ T ∨ (Landed (outputView (out y)).1 ∧ KeptCovered S (outputKept (out y))))
-    fun y hy ↦ by
-      rcases hy with (hy | hy) | hy
-      · by_cases h : ∃ K, EncCell P K z
-        · obtain ⟨K, hK⟩ := h
-          rw [structTgt_encCell P ots fts sur v hK] at hy
-          exact absurd hy (Set.notMem_empty y)
-        · exact Or.inl (by simp only [T, h, ↓reduceIte]; exact hy)
-      · have h : ∃ K, EncCell P K z := by
-          obtain ⟨K, hK, -⟩ := hy
-          exact ⟨K, hK⟩
-        exact Or.inl (by simp only [T, h, ↓reduceIte]; exact hy)
-      · exact Or.inr hy.2.2
-  rw [Finset.filter_or] at hsub
-  have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-  have h1 : (((Finset.univ.filter fun y ↦ y ∈ T).card : ℕ) : ℝ≥0∞) ≤ 2 ^ 96 := by
-    exact_mod_cast hT
-  calc _ ≤ (((Finset.univ.filter fun y ↦ y ∈ T).card : ℝ≥0∞) +
-          (Finset.univ.filter fun y ↦ Landed (outputView (out y)).1 ∧
-            KeptCovered S (outputKept (out y))).card) / Fintype.card DigestResponse :=
-        ENNReal.div_le_div_right (by exact_mod_cast hcard) _
-    _ = ((Finset.univ.filter fun y ↦ y ∈ T).card : ℝ≥0∞) /
-          Fintype.card DigestResponse + coverFraction S := by
-        rw [ENNReal.add_div, card_covers_div]
-    _ ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S := by
-        refine add_le_add ?_ le_rfl
-        rw [card_digestResponse, ← two_pow_inv_eq]
-        exact ENNReal.div_le_div_right h1 _
 
 variable (root : Digest) (S : KeptDisclosures) (ex : M → Address → Prop) (Sr : Type)
 
-theorem upClosed_badE (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) :
-    UpClosed (slice (BadE P ots fts sur v root S ex Sr) W m) :=
-  upClosed_slice_cellTargetBad W m
-
-theorem labelFree_badE : _root_.Quantum.Xmss.Assembly.LabelFree DigestResponse Address Sr
-    (M × SelMem) (BadE P ots fts sur v root S ex Sr) := fun _ _ _ _ _ ↦ Iff.rfl
-
-theorem empty_not_mem_badE (m₀ : Finset Sr × (M × SelMem)) :
-    (((_root_.Quantum.Database.empty, _root_.Quantum.Database.empty,
-        _root_.Quantum.Database.empty), hwEmpty DigestResponse Address, m₀) :
-      RomReg Address DigestResponse (Finset Sr × (M × SelMem))) ∉ BadE P ots fts sur v root S ex Sr :=
-  not_mem_cellTargetBad_start _ m₀ fun _ _ h ↦ by
-    simp [hwEmpty, _root_.Quantum.Database.empty] at h
-
-theorem freshBound_badE (W : Hw DigestResponse Address) (m : Finset Sr × (M × SelMem)) (t : ℕ) :
-    FreshBound (slice (BadE P ots fts sur v root S ex Sr) W m) t
-      ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S) :=
-  freshBound_slice_cellTargetBad W m (fun z _ ↦ card_tgtE_div_le P ots fts sur v root S ex W m z) t
 
 section bound
 
@@ -220,41 +114,6 @@ open _root_.Quantum _root_.Quantum.QuantumRuntime _root_.Quantum.Xmss.Assembly
 variable [Fintype Sr] [DecidableEq Sr] [Fintype M] [DecidableEq M]
   {L : LocalSig.{u, u}} {Wf : QReg → Type w} {A : QReg}
 
-/-- **The graded event bound for the full QROM forgery event** in runtime 2 with record ports. -/
-theorem eventWeight_runtimeR_badE_le (m₀ : Finset Sr × (M × SelMem)) {q K : ℕ}
-    (dR : HwRead DigestResponse Address (Finset Sr × (M × SelMem)) →
-      Matrix (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem)))
-        (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem))) ℂ → ℝ≥0∞)
-    (dP : HwProg DigestResponse Address →
-      Matrix (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem)))
-        (Unit × HwReg DigestResponse Address (Finset Sr × (M × SelMem))) ℂ → ℝ≥0∞)
-    (hdR : ∀ c σ, σ.PosSemidef → ∑' r, potential (hwProjector (BadE P ots fts sur v root S ex Sr))
-      (MatrixMap.conj (hwReadKraus c r) σ) ≤
-        potential (hwProjector (BadE P ots fts sur v root S ex Sr)) σ + dR c σ)
-    (hdP : ∀ c σ, σ.PosSemidef → ∑' r, potential (hwProjector (BadE P ots fts sur v root S ex Sr))
-      (MatrixMap.conj (hwProgKraus c r) σ) ≤
-        potential (hwProjector (BadE P ots fts sur v root S ex Sr)) σ + dP c σ)
-    (I : L.Interp) (x : QuantumComp L (recHwSpec DigestResponse Address Sr (M × SelMem)) Wf A)
-    (hxq : IPFunctor.IFreeM.IsChargeBound x
-      (portCharge fun i ↦ if extCls DigestResponse Address (Finset Sr × (M × SelMem))
-        (recSpec Sr (M × SelMem)) i then 0 else 1) q)
-    (hxK : IPFunctor.IFreeM.IsChargeBound x
-      (portCharge fun i ↦ if extCls DigestResponse Address (Finset Sr × (M × SelMem))
-        (recSpec Sr (M × SelMem)) i then 1 else 0) K)
-    (ρ : SubState A) :
-    (runtimeR m₀).eventWeight I (hwProjector (BadE P ots fts sur v root S ex Sr)) x
-        (Matrix.kronecker ρ.matrix
-          (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ≤
-      (q * (6 * ((2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S)) ^ (2⁻¹ : ℝ) +
-        (runtimeR m₀).totalWeight I (extWeight (hwCost dR dP)) x
-          (Matrix.kronecker ρ.matrix
-            (runtimeR (X := DigestResponse) (Z := Address) m₀).init.matrix) ^ (2⁻¹ : ℝ)) ^ 2 := by
-  have h := eventWeight_runtimeR_le (BadE P ots fts sur v root S ex Sr)
-    (labelFree_badE P ots fts sur v root S ex Sr) (upClosed_badE P ots fts sur v root S ex Sr) m₀
-    (empty_not_mem_badE P ots fts sur v root S ex Sr m₀) (q := q) (K := K)
-    (fun _ ↦ (2 ^ 160 : ℝ≥0∞)⁻¹ + coverFraction S) (fun _ _ ↦ eps_ne_top S)
-    (fun _ _ W m ↦ freshBound_badE P ots fts sur v root S ex Sr W m _) dR dP hdR hdP I x hxq hxK ρ
-  rwa [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
 
 end bound
 

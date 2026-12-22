@@ -1,6 +1,8 @@
 module
 
 public import Proof.Qrpm.Multi.Switch
+public import Proof.Qrpm.Path
+public import Proof.Qrpm.Material
 
 @[expose] public section
 

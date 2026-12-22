@@ -1,8 +1,8 @@
 module
 
 public import Proof.Quantum.Parallel.Duplicate
-public import Proof.Quantum.Qrom.CellEvent
 public import Proof.Quantum.Sponge.Oracle.Hardwired.Potential
+public import Proof.Quantum.Sponge.Oracle.Hardwired.Runtime
 
 @[expose] public section
 
@@ -626,7 +626,7 @@ end core
 
 section hardwired
 
-open Quantum.Sponge Quantum.Qrom
+open Quantum.Sponge
 
 variable {X Z M : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
   [Fintype M] [DecidableEq M] [AddCommGroup X] [AddCommGroup Z]
@@ -639,93 +639,9 @@ theorem spongeHardwired_U_h (W₀ : Hw X Z) (m₀ : M) :
     (spongeHardwired X Z W₀ m₀).U .h = portOp (compressReg X Z M) hRead :=
   rfl
 
-/-- The cell `z` of `h` holds a value in its frozen target. -/
-def cellBad (tgt : Hw X Z → M → Z → Set X) (z : Z) (s : HwReg X Z M) : Prop :=
-  ∃ y, unionH s z = some y ∧ y ∈ tgt s.2.1 s.2.2 z
-
-theorem hwProjector_cellTargetBad (tgt : Hw X Z → M → Z → Set X) :
-    hwProjector (CellTargetBad tgt) = ind fun s : HwReg X Z M ↦ ∃ z, cellBad tgt z s := by
-  ext s' s
-  by_cases he : s' = s
-  · subst he
-    by_cases hb : s' ∈ CellTargetBad tgt
-    · have hb' : ∃ z, cellBad tgt z s' := hb
-      simp [hwProjector, labelProjector, ind_apply, hb, hb']
-    · have hb' : ¬ ∃ z, cellBad tgt z s' := hb
-      simp [hwProjector, labelProjector, ind_apply, hb, hb']
-  · simp [hwProjector, labelProjector, ind_apply, he]
-
-/-- **Cell locality of the hardwired `h` port** for frozen targets
-(`eraseCell_of_spongeHardwired_U_ne_zero`). -/
-theorem cellLocal_hRead (tgt : Hw X Z → M → Z → Set X) :
-    CellLocal (compressReg X Z M) hRead (cellBad tgt) := by
-  intro q q' s s' h z hz
-  rw [← spongeHardwired_U_h s.2.1 s.2.2] at h
-  obtain ⟨hb, -, hD⟩ := eraseCell_of_spongeHardwired_U_ne_zero s.2.1 s.2.2 .h q q' s s' h
-  have hc : s'.1.1 z = s.1.1 z := by
-    have h1 := congrArg (fun D : DbReg X Z ↦ D.1 z) hD
-    simpa [eraseCell, Function.update_of_ne hz] using h1
-  simp only [cellBad, unionH, hb, hc]
-
-/-- **The scalar fresh estimate of the hardwired `h` port**: a good input goes to bad weight at
-most `6 ε tr σ` (`rpow_inv_two_potential_spongeHardwired_le` at the finite grade ceiling, with
-zero input potential). -/
-theorem scalarFresh_hRead [Nonempty X] [Nonempty Z] (tgt : Hw X Z → M → Z → Set X) {ε : ℝ≥0∞}
-    (hεtop : ε ≠ ⊤) (hε : ∀ W m t, FreshBound (slice (CellTargetBad tgt) W m) t ε) :
-    ScalarFresh (compressReg X Z M) hRead (cellBad tgt) (6 * ε).toReal := by
-  intro σ hσ hB
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨m₀⟩⟩
-  · simp [Matrix.trace]
-  set N := Finset.univ.sup fun D : DbReg X Z ↦ dbGrade D
-  have hg : QuerySupportedOn (fun q : spongeIn X Z .h × HwReg X Z M ↦ dbGrade q.2.1)
-      (Set.Iic N) σ := fun _ _ _ ↦
-    ⟨Finset.le_sup (f := fun D : DbReg X Z ↦ dbGrade D) (Finset.mem_univ _),
-      Finset.le_sup (f := fun D : DbReg X Z ↦ dbGrade D) (Finset.mem_univ _)⟩
-  have h := rpow_inv_two_potential_spongeHardwired_le (CellTargetBad tgt)
-    (fun W m ↦ upClosed_slice_cellTargetBad W m) hεtop (fun W m ↦ hε W m (N + 1))
-    (Database.empty, Database.empty, Database.empty) m₀ .h hσ hg
-  have hpot : ∀ τ : Matrix ((Z × X) × HwReg X Z M) ((Z × X) × HwReg X Z M) ℂ,
-      QuantumRuntime.potential (hwProjector (CellTargetBad tgt)) τ =
-        ENNReal.ofReal (badQ (cellBad tgt) * τ).trace.re := fun τ ↦ by
-    rw [hwProjector_cellTargetBad, potential_ind_eq]
-  rw [spongeHardwired_U_h] at h
-  erw [hpot, hpot, hB] at h
-  rw [Matrix.trace_zero, Complex.zero_re, ENNReal.ofReal_zero,
-    ENNReal.zero_rpow_of_pos (by norm_num), zero_add,
-    ENNReal.rpow_le_rpow_iff (by norm_num)] at h
-  have htr : 0 ≤ σ.trace.re := (Complex.nonneg_iff.mp hσ.trace_nonneg).1
-  rw [← ENNReal.ofReal_toReal (a := 6 * ε) (ENNReal.mul_ne_top (by norm_num) hεtop),
-    ← ENNReal.ofReal_mul ENNReal.toReal_nonneg] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg ENNReal.toReal_nonneg htr)).mp h
 
 variable {E : Type} [Fintype E] [DecidableEq E]
 
-/-- **The `6 P ε` layer bound for the hardwired `h` port with frozen cell targets.** For `P`
-framed calls of `h`, in sequence on the one shared hardwired register, every `W₀`, `m₀`, every
-spectator `E` and every positive semidefinite `ρ`:
-
-`√mass(V ρ V†) ≤ √mass(ρ) + √(6 P ε tr ρ)`,
-
-`mass` the weight of `CellTargetBad tgt` and `ε` the fresh bound of every slice. No hypothesis on
-the addresses, the grades or the support; `P = 0` is included. -/
-theorem rpow_inv_two_potential_serialOp_cellTargetBad_le [Nonempty X] [Nonempty Z]
-    (tgt : Hw X Z → M → Z → Set X) {ε : ℝ≥0∞} (hεtop : ε ≠ ⊤)
-    (hε : ∀ W m t, FreshBound (slice (CellTargetBad tgt) W m) t ε) (W₀ : Hw X Z) (m₀ : M)
-    {ρ : Matrix (Lane P Z X E × HwReg X Z M) (Lane P Z X E × HwReg X Z M) ℂ}
-    (hρ : ρ.PosSemidef) :
-    QuantumRuntime.potential (hwProjector (CellTargetBad tgt))
-        (MatrixMap.conj (serialOp (P := P) (E := E) ((spongeHardwired X Z W₀ m₀).U .h) P) ρ) ^
-          (2⁻¹ : ℝ) ≤
-      QuantumRuntime.potential (hwProjector (CellTargetBad tgt)) ρ ^ (2⁻¹ : ℝ) +
-        ((P : ℝ≥0∞) * (6 * ε) * ENNReal.ofReal ρ.trace.re) ^ (2⁻¹ : ℝ) := by
-  have h := rpow_inv_two_potential_serialOp_le (P := P) (E := E) (compressReg X Z M) hRead
-    (cellBad tgt) compressReg_mul_self conjTranspose_compressReg (cellLocal_hRead tgt)
-    ENNReal.toReal_nonneg (scalarFresh_hRead tgt hεtop hε) hρ
-  rw [hwProjector_cellTargetBad, spongeHardwired_U_h]
-  refine h.trans_eq ?_
-  congr 2
-  rw [ENNReal.ofReal_mul (Nat.cast_nonneg P), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_toReal (ENNReal.mul_ne_top (by norm_num) hεtop)]
 
 end hardwired
 

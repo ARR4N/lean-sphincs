@@ -141,51 +141,6 @@ theorem fixedSign_eq (g : QueryImpl HashSpec Id) (sk : Seeded.SecretKey) (m : Me
   (@Security.Natural.SchemeHom.map_sign _ _ _ _ _ _ (@shakeTableCall _ ⟨Tt⟩)
     (Rpm.idHash g) (Rpm.idShake Tt) (Rpm.tableEvalHom g Tt) sk m).symm
 
-/-- **The honest signer reads the table and the unaddressed inputs only.** Two answer functions
-that answer the honest inputs by digest oracles with the same structural table, and agree off the
-structural cells, sign alike under their keys. -/
-theorem sign_congr (f f' : QueryImpl HashSpec Id) (H H' : Address → DigestResponse)
-    (hf : ∀ s v, f (input (parT Tt seed) (otsT Tt seed) (ftsT Tt seed) (surT Tt seed) s v) =
-      out (H (cell (parT Tt seed) (otsT Tt seed) (ftsT Tt seed) (surT Tt seed) s v)))
-    (hf' : ∀ s v, f' (input (parT Tt seed) (otsT Tt seed) (ftsT Tt seed) (surT Tt seed) s v) =
-      out (H' (cell (parT Tt seed) (otsT Tt seed) (ftsT Tt seed) (surT Tt seed) s v)))
-    (htab : (tableT Tt seed).tab H = (tableT Tt seed).tab H') (hoff : AgreeOff f f') (m : Message) :
-    QuantumClassification.fixedSign f Tt (QuantumClassification.fixedKeys f Tt seed).2 m =
-      QuantumClassification.fixedSign f' Tt (QuantumClassification.fixedKeys f' Tt seed).2 m := by
-  let _ : ShakeTable := ⟨Tt⟩
-  have hl : labelsT Tt seed H = labelsT Tt seed H' := by rw [labelsT, labelsT, htab]
-  have hd := dataCorrect_tab Tt seed f H hf
-  have hd' := dataCorrect_tab Tt seed f' H' hf'
-  rw [hl] at hd
-  rw [fixedSign_eq, fixedSign_eq, fixedKeys_snd, fixedKeys_snd, ← hd.root, ← hd'.root,
-    eval_sign_eq, eval_sign_eq]
-  simp only [deriveRandomizer, evalWithAnswerFn_bind, eval_oracleHash, evalWithAnswerFn_pure,
-    agreeOff_randomizer hoff]
-  rw [eval_signDigestLoop_congr hoff (sk := honestKey f seed (parT Tt seed)
-    (GraphView.publicData (labelsT Tt seed H')).root (prfT Tt seed)) (sk' := honestKey f' seed
-      (parT Tt seed) (GraphView.publicData (labelsT Tt seed H')).root (prfT Tt seed)) rfl rfl]
-  cases hloop : evalWithAnswerFn f' (Seeded.signDigestLoop (honestKey f' seed (parT Tt seed)
-      (GraphView.publicData (labelsT Tt seed H')).root (prfT Tt seed)) m digestAttemptLimit
-      (truncateHashBE (f' (randomizerHashInput (prfT Tt seed) (parT Tt seed) m))) :
-        OracleComp HashSpec _) with
-  | none => rfl
-  | some found =>
-    obtain ⟨r, i⟩ := found
-    have hland := Completeness.signDigestLoop_spec f' _ m _ _ hloop
-    have hland' : Landed (digestIndex (evalWithAnswerFn f' (messageDigest (parT Tt seed)
-        (GraphView.publicData (labelsT Tt seed H')).root m r : OracleComp HashSpec MessageDigest))) :=
-      hland
-    have hdig : evalWithAnswerFn f (messageDigest (parT Tt seed)
-        (GraphView.publicData (labelsT Tt seed H')).root m r : OracleComp HashSpec MessageDigest) =
-        evalWithAnswerFn f' (messageDigest (parT Tt seed)
-          (GraphView.publicData (labelsT Tt seed H')).root m r : OracleComp HashSpec MessageDigest) := by
-      simp only [messageDigest, messageDigestCall, evalWithAnswerFn_bind, eval_sequenceFin,
-        eval_oracleHash, evalWithAnswerFn_pure, agreeOff_messageDigest hoff]
-    have e := finishSign_tab Tt seed f H hf m r (prf := prfT Tt seed) (by rw [hl, hdig]; exact hland')
-    have e' := finishSign_tab Tt seed f' H' hf' m r (prf := prfT Tt seed) hland'
-    rw [hl] at e
-    change evalWithAnswerFn f (Seeded.finishSign _ m r) = evalWithAnswerFn f' (Seeded.finishSign _ m r)
-    rw [e, e', assembled_congr hoff]
 
 end keys
 
@@ -221,46 +176,6 @@ theorem agreeOff_publicH [Params] {H H' : Qrom.Digests} (h : ∀ z, posOf z = no
 
 variable (p : Profile) (P : Word) (T : Table)
 
-/-- **Locality of the private signer.** Two digest oracles with the same structural table that
-agree on every unaddressed input give the same signing answers. -/
-theorem sign_congr_bytes (H H' : Qrom.Digests) (htab : (Tg p P T).tab H = (Tg p P T).tab H')
-    (hoff : ∀ z, @posOf p.params z = none → H z = H' z) (R : Bases) (m : Req) :
-    (detached p (Qrom.publicH H) P T R).sign m = (detached p (Qrom.publicH H') P T R).sign m := by
-  let _ : Params := p.params
-  have hH := hashesAgree (length_withBases (Qrom.publicH_length H) R) P T
-  have hH' := hashesAgree (length_withBases (Qrom.publicH_length H') R) P T
-  change (honest p zeros (hashes (withBases (Qrom.publicH H) R) P zeros T)).sign m =
-    (honest p zeros (hashes (withBases (Qrom.publicH H') R) P zeros T)).sign m
-  rw [leanSphincs.Quantum.Codec.honest_sign hH zeros m,
-    leanSphincs.Quantum.Codec.honest_sign hH' zeros m]
-  exact congrArg (Option.map encSignature) (sign_congr (shakeOf P T) (decSeed zeros) _ _ H H'
-    (keccakOf_input H R _ _ _ _) (keccakOf_input H' R _ _ _ _) htab (agreeOff_publicH hoff R)
-    (decMessage m))
-
-/-- The private signer at a table assignment `v` and a digest oracle `g` read off the cells: the
-signer at runtime 1, `g` with the cells of `v` hardwired to `v`. -/
-noncomputable def signV (R : Bases) (v : @Act p.params → DigestResponse) (g : Qrom.Digests)
-    (m : Req) : Resp :=
-  (detached p (Qrom.publicH ((Tg p P T).toLazy.fill v v g)) P T R).sign m
-
-theorem fill_tab_self (H : Qrom.Digests) :
-    (Tg p P T).toLazy.fill ((Tg p P T).tab H) ((Tg p P T).tab H) H = H :=
-  (Tg p P T).fill_eq_self ((Tg p P T).agrees_tab H)
-
-/-- The signer is its table form at the table of the oracle. -/
-theorem sign_eq_signV (H : Qrom.Digests) (R : Bases) (m : Req) :
-    (detached p (Qrom.publicH H) P T R).sign m = signV p P T R ((Tg p P T).tab H) H m := by
-  rw [signV, fill_tab_self]
-
-/-- **The table form reads the oracle only off the cells.** -/
-theorem signV_congr (R : Bases) (v : @Act p.params → DigestResponse) {g g' : Qrom.Digests}
-    (h : ∀ z, @posOf p.params z = none → g z = g' z) (m : Req) :
-    signV p P T R v g m = signV p P T R v g' m := by
-  let _ : Params := p.params
-  refine sign_congr_bytes p P T _ _ (by rw [(Tg p P T).tab_fill, (Tg p P T).tab_fill]) (fun z hz ↦ ?_)
-    R m
-  have hc := (Tg p P T).cell_ne_of_addr_eq_none (show (Tg p P T).addr z = none from hz)
-  rw [(Tg p P T).fill_of_forall_ne (hc · v), (Tg p P T).fill_of_forall_ne (hc · v), h z hz]
 
 end profile
 

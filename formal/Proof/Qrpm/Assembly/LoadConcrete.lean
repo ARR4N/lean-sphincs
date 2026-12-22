@@ -1,6 +1,8 @@
 module
 
 public import Proof.Qrpm.Assembly.GraphLabels
+public import Proof.Qrpm.Assembly.Loaded
+public import Proof.Quantum.Curves.Root
 
 @[expose] public section
 
@@ -141,38 +143,6 @@ theorem irregular_le :
     (add_le_add ((frozen_irregular_le p w).trans (add_le_add (add_le_add (e (by norm_num))
       (e (by norm_num))) (e (by norm_num)))) (e (by norm_num)))
 
-theorem events_le_loaded (a : Adversary Ports) :
-    qrpmEvents p a ≤ loaded p a + (((2 : ℝ≥0∞)^79)⁻¹ + ((2 : ℝ≥0∞)^240)⁻¹) := by
-  rw [events_eq]
-  refine le_trans ?_ (add_le_add le_rfl (irregular_le p))
-  rw [loaded, ← avg_add]
-  refine avg_mono fun θ ↦ ?_
-  by_cases h : regular p θ
-  · simp [h]
-  simpa only [flag_false h, zero_mul, zero_add, flag_true h] using mass_le p a θ
-
-theorem event_bound (h : ∀ q ≤ 2 ^ 65, ∀ a : Adversary Ports, Bounded a q p.limit →
-    loaded p a ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2 ^ 49)⁻¹)) : RpmEventBound p := by
-  intro q hq a ha
-  refine (events_le_loaded p a).trans ((add_le_add (h q hq a ha) le_rfl).trans ?_)
-  unfold Curves.beforeStatic
-  rw [add_assoc]
-  exact add_le_add le_rfl (by ennreal_num)
-
-/-- After masking, the remaining event estimate may use a completely
-independent array of structural rate outputs. -/
-theorem bound_of_masked (M : Word × Table → @Mat p.params)
-    (h : ∀ q ≤ 2 ^ 65, ∀ a : Adversary Ports, Bounded a q p.limit →
-      (avg fun w ↦ masked p a w (M w)) ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2 ^ 50)⁻¹)) :
-    RpmEventBound p := by
-  apply event_bound
-  intro q hq a ha
-  refine (loaded_le p a M).trans ((add_le_add (h q hq a ha) (avg_le fun w ↦ mask_cost p (M w))).trans ?_)
-  unfold Curves.beforeStatic
-  rw [add_assoc]
-  refine add_le_add le_rfl (le_trans (add_le_add le_rfl
-    (show ((2 : ℝ≥0∞) ^ 358)⁻¹ ≤ (2 ^ 50)⁻¹ by gcongr <;> norm_num)) ?_)
-  ennreal_num
 
 end leanSphincs.QuantumGame.Qrpm.Load
 

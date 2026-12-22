@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrpm.Assembly.JudgeCreditLeaf
-public import Proof.Qrpm.Assembly.JudgeShadowBound
+public import Proof.Qrpm.Assembly.JudgeWindow
 public import Proof.Quantum.StaticWave.Reserve
 public import Proof.Quantum.StaticWave.Exposure
 
@@ -163,34 +163,6 @@ theorem runtimeR_credit (B C : Set (HwReg X Z (Finset S × M')))
   rw [rpow_inv_two_rpow_two, ENNReal.rpow_two] at h3
   exact h1.trans (add_le_add h3 le_rfl)
 
-/-- **Held reads off `C` against the shadow event on runtime 2 with record ports.** -/
-theorem runtimeR_credit_shadow (π : Equiv.Perm (X × Z)) (hπ : PermGood π 18) {Nh N t n : ℕ}
-    {F : Hw X Z}
-    {structTgt : Hw X Z → Finset S × M' → List X → Option (_root_.Quantum.Qrom.Bits 160)}
-    {covTail : Hw X Z → Finset S × M' → List X → Bool} {d : Multiset ForsPrice.View}
-    (C : Set (HwReg X Z (Finset S × M'))) (Inv : Hw X Z × (Finset S × M') → Prop)
-    (I : HwReg X Z (Finset S × M') → Prop) {α : Type} {W : Set α} (m₀ : Finset S × M')
-    {A Bq : QReg} (x : QComp (recHwSpec X Z S M') A Bq α)
-    (hx : Held (LeafGoodD (Shadow.shadowBad π Nh F structTgt covTail d ∪ C) Inv I W 920 920 920)
-      x [])
-    (hcalls : IFreeM.IsChargeBound x (portCharge fun _ ↦ 1) n)
-    (hkeep : IFreeM.IsChargeBound x (portCharge (nonKeep X Z (Finset S × M') (recSpec S M'))) 0)
-    (htn : t + n ≤ N) (ρ : SubState (A × HwReg X Z (Finset S × M')))
-    (hs : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ m.2)
-      {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
-      (MatrixMap.conj ((1 : Matrix A A ℂ) ⊗ₖ compressReg X Z (Finset S × M')) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : A × HwReg X Z (Finset S × M') ↦ dbGrade m.2.1) (Set.Iic t)
-      ρ.matrix) :
-    ∑' r, Cut.wt (Cut.retain {x | x.2 ∉ C} (((runtimeR m₀).run₂ .instruments x).post ρ r)) *
-        W.indicator 1 r ≤
-      ((n : ℝ≥0∞) * rtC (Event.qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.matrix.trace.re) +
-        rtC (QuantumRuntime.potential (hwProjector (Shadow.shadowBad π Nh F structTgt covTail d))
-            ρ.matrix + n * keepCost X Z (Event.qrpmRate (Nh + (N + 1)) d) *
-              ENNReal.ofReal ρ.matrix.trace.re)) ^ 2 +
-        ENNReal.ofReal (readError X Z 920 920 920) * ENNReal.ofReal ρ.matrix.trace.re :=
-  runtimeR_credit _ C (fun W m ↦ Shadow.upClosed_slice_shadowBad W m)
-    (Event.qrpmRate_ne_top _ d) (fun W m ↦ Shadow.freshBound_slice_shadowBad hπ (N + 1) W m) Inv I
-    m₀ x hx hcalls hkeep htn ρ hs hg
 
 end record
 
@@ -228,35 +200,5 @@ theorem judge_credit (B C : Set (Store p M)) (hup : ∀ W m, UpClosed (slice B W
   rw [hk] at h
   exact closeG (3 * 920) _ two_mul_half42 calls_le keccak_small_a keccak_small_c h
 
-/-- **The judge's winning leaves off terminal contact `C`, against the shadow event.** -/
-theorem judge_credit_shadow (hπ : PermGood π 18) {F : Hw X Z}
-    {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 160)}
-    {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
-    {d : letI := p.params; Multiset ForsPrice.View}
-    (C : Set (Store p M)) (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop)
-    (I : Store p M → Prop)
-    (hx : letI := p.params
-      Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (Shadow.shadowBad π (2 ^ 79) F structTgt covTail d ∪ C) Inv I Won 920 920 920)
-        (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
-    (ρ : SubState (U × Store p M))
-    (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
-      (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
-        compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic (2 ^ 72)) ρ.matrix) :
-    letI := p.params
-    (∑' r, Cut.wt (Cut.retain {x | x.2 ∉ C} (((oracle p m₀).run₂ .instruments
-        (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o)).post ρ r)) *
-          Won.indicator 1 r) ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass (Shadow.shadowBad π (2 ^ 79) F structTgt covTail d) ρ)
-        (6 * Event.qrpmRate (2 ^ 79 + (2 ^ 79 - 1)) d * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12)
-        ((2 ^ 42)⁻¹) := by
-  let := p.params
-  refine judge_credit π p P T y f m₀ o _ C (fun W m ↦ Shadow.upClosed_slice_shadowBad W m)
-    (N := 2 ^ 79 - 2) (t := 2 ^ 72) (Event.qrpmRate_ne_top _ d) (fun W m ↦ ?_) (by norm_num) Inv
-    I hx ρ hs hg
-  rw [show (2 ^ 79 - 2 + 1 : ℕ) = 2 ^ 79 - 1 by norm_num]
-  exact Shadow.freshBound_slice_shadowBad hπ (2 ^ 79 - 1) W m
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

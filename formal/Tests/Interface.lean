@@ -1,4 +1,4 @@
-import leanSphincs
+import Proof.Transfer.AdvBudget
 /-!
 # The interface, instantiated
 

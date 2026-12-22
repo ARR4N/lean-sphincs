@@ -254,14 +254,6 @@ theorem TargetBad7.mono (hE : ExtendsAll D D') (hD' : D' ∈ TargetBad7 π out t
 theorem targetBad7_subset : TargetBad7 π out tgt ⊆ TargetBad π out tgt :=
   fun _ hD ↦ hD.imp (fun hb hg ↦ hb hg.good7) fun ⟨t, y, ht, hr⟩ ↦ ⟨t, y, ht, hr.1⟩
 
-theorem upClosed_targetBad7 [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z] :
-    UpClosed (TargetBad7 π out tgt) where
-  h D hD _ u hz := TargetBad7.mono (extendsAll_update_h D hz u) hD
-  k D hD _ u hx := TargetBad7.mono (extendsAll_update_k D hx u) hD
-  k' D hD _ u hx := TargetBad7.mono (extendsAll_update_k' D hx u) hD
-
-theorem not_mem_targetBad7_emptyDbs : (emptyDbs : Dbs X Z) ∉ TargetBad7 π out tgt :=
-  fun h ↦ not_mem_targetBad_emptyDbs (targetBad7_subset h)
 
 end Event
 

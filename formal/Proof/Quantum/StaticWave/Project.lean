@@ -1,6 +1,5 @@
 module
 
-public import Proof.Quantum.Stopped.Comparison
 public import Proof.Quantum.Stopped.Costs
 public import Proof.Quantum.Private.MemoTable
 public import Proof.Quantum.Games.Hybrid

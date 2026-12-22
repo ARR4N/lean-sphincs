@@ -167,42 +167,6 @@ theorem truncate_out256 (x : KeccakRate) :
 
 universe u
 
-/-- One addressed 20-byte input under the scheme's actual byte padding. A target is fixed
-before the public permutation is sampled; the payload may depend on the entire interaction. -/
-theorem addressed_bytes_preimage_le {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A)
-    {q : ℕ} (hx : x.IsTotalQueryBound q) (hq : q ≤ 2 ^ 65) (ρ : SubState A)
-    (p : Vector UInt8 20) (a : Vector UInt8 22) (payload : (Σ u, W u) → Vector UInt8 20)
-    (target : BitVec 160) :
-    qrpmEvalDistMap I x ρ (fun φ leaf ↦ decide
-      ((hashBits (keccakStateEquiv.symm.permCongr φ)
-        (p.toList ++ a.toList ++ (payload leaf).toList)).extractLsb' 0 160 = target)) {true} ≤
-      ENNReal.ofReal (1 / 2 ^ 777) +
-        (6 * ((6 * q + 3 : ℕ) : ℝ≥0∞) ^ 2 * (2 ^ 160)⁻¹ +
-          ENNReal.ofReal (2 * (1 / 2 ^ 1088 + 2 / 2 ^ 512))) := by
-  let msg := fun leaf ↦ blocks (p.toList ++ a.toList ++ (payload leaf).toList)
-  have len : ∀ leaf, (msg leaf).length = 1 := by
-    intro leaf
-    simp only [msg, length_blocks, List.length_append, Vector.length_toList]
-  have eqView (φ : Equiv.Perm (X × Z)) : spongeView (keccakStateEquiv.symm.permCongr φ) = φ := by
-    ext s : 1
-    simp [spongeView, Equiv.permCongr_apply]
-  have obs : (fun (φ : Equiv.Perm (X × Z)) (leaf : Σ u, W u) ↦ decide
-      ((hashBits (keccakStateEquiv.symm.permCongr φ)
-        (p.toList ++ a.toList ++ (payload leaf).toList)).extractLsb' 0 160 = target)) =
-      fun φ leaf ↦ decide (truncate160 (spongeHash φ (msg leaf)) = bitsEquiv 160 target) := by
-    funext φ leaf
-    simp only [hashBits_eq_spongeHash, eqView, msg, ← truncate_out256, EmbeddingLike.apply_eq_iff_eq]
-  rw [obs]
-  have h := qrpm_sponge_preimage_le_permBadFrac I x hx ρ msg (l := 1)
-    (fun leaf he ↦ by have := len leaf; rw [he] at this; contradiction)
-    (fun leaf ↦ (len leaf).le) truncate160 (fun y ↦ (card_truncate160_fiber y).le)
-    (bitsEquiv 160 target) 18
-  rw [card_keccakRate, card_keccakCapacity, Nat.cast_one, Nat.cast_pow, Nat.cast_pow,
-    Nat.cast_ofNat, Nat.mul_one, mul_one] at h
-  refine h.trans (add_le_add keccak256_permBadFrac_le (add_le_add ?_ le_rfl))
-  gcongr
-  exact preimageRateBound_truncate160_le (by omega)
 
 end leanSphincs.QuantumBridge
 

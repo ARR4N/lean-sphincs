@@ -50,10 +50,5 @@ def FreshRuleWith : Prop :=
     (∑' r, F r ((Cut.request (oracle p m₀) (world p T y f) (Pruning.issue π p P T us) m E e w).post
       ρ r)) ^ (2⁻¹ : ℝ) ≤ (accountWith (M := M) π p P T y f t B price v C room).bound j q (s+1) ρ
 
-/-- **The fresh-request rule** of the scalar account. -/
-def FreshRule : Prop :=
-  letI := p.params
-  FreshRuleWith π p P T y f t us m₀ (bad π p P T y f t)
-    (fun d ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d) (2^12) (2^72) id
 
 end leanSphincs.QuantumGame.Qrpm.Book

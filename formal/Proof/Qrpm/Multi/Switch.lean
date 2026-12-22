@@ -1,7 +1,8 @@
 module
 
 public import Proof.Qrpm.Multi.Histories
-public import Proof.Qrpm.Decouple
+public import Proof.Qrpm.Collision
+public import Proof.Qrpm.Reprogram
 
 @[expose] public section
 

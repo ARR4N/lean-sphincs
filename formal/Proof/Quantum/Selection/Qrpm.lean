@@ -1,6 +1,8 @@
 module
 
-public import Proof.Quantum.Selection.Qrom
+public import Proof.Quantum.Selection.Numeric
+public import Proof.Quantum.Selection.Resample
+public import Proof.Quantum.Selection.Trials
 public import Proof.Quantum.Sampling.Permutation
 
 @[expose] public section

@@ -95,29 +95,5 @@ theorem prunedWith_le_paid_add (G : ∀ A : QReg, Req → Word → Set (A × Sto
     (paid π p P T y f uv m₀) (judge π p P T y f uv) Won (contactPay π p P T y f uv m₀)
     (fun o σ ↦ judge_le_paid_add π p P T y f uv m₀ o σ) (user π p P T y b) (fun _ ↦ none) ρ
 
-/-- **The paid part against the shadow event**, at memory-keeping verifier marks. -/
-theorem paid_le_shadow (hπ : PermGood π 18) {F' : Hw X Z}
-    {structTgt : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X →
-      Option (_root_.Quantum.Qrom.Bits 160)}
-    {covTail : Hw X Z → Finset (@Paths.Joint.Coord p.params) × M → List X → Bool}
-    {d : letI := p.params; Multiset ForsPrice.View}
-    (Inv : Hw X Z × (Finset (@Paths.Joint.Coord p.params) × M) → Prop) (I : Store p M → Prop)
-    (o : Output)
-    (hx : letI := p.params
-      Held (T := recSpec (@Paths.Joint.Coord p.params) M)
-        (LeafGoodD (Shadow.shadowBad π (2 ^ 79) F' structTgt covTail d ∪
-          contactJ (M := M) π p P T y f) Inv I Won 920 920 920)
-        (judge π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) o) [])
-    (ρ : SubState (U × Store p M))
-    (hs : QuerySupportedOn (fun m : U × Store p M ↦ m.2) {s | NoBotDb s.1 ∧ (Inv s.2 ∧ I s)}
-      (MatrixMap.conj ((1 : Matrix U U ℂ) ⊗ₖ
-        compressReg X Z (Finset (@Paths.Joint.Coord p.params) × M)) ρ.matrix))
-    (hg : QuerySupportedOn (fun m : U × Store p M ↦ dbGrade m.2.1) (Set.Iic (2 ^ 72)) ρ.matrix) :
-    letI := p.params
-    paid π p P T y f (fun _ ↦ (keepMark : GraphKey.Mark M)) m₀ o ρ ^ (2⁻¹ : ℝ) ≤
-      Cut.reserve (Cut.mass (Shadow.shadowBad π (2 ^ 79) F' structTgt covTail d) ρ)
-        (6 * Event.qrpmRate (2 ^ 79 + (2 ^ 79 - 1)) d * Cut.wt ρ) (Cut.wt ρ) (2 ^ 12)
-        ((2 ^ 42)⁻¹) :=
-  judge_credit_shadow π p P T y f m₀ o hπ (contactJ (M := M) π p P T y f) Inv I hx ρ hs hg
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

@@ -1,7 +1,6 @@
 module
 
 public import Proof.Qrpm.Assembly.BookAccount
-public import Proof.Qrpm.Assembly.ShadowPrice
 
 @[expose] public section
 
@@ -11,14 +10,6 @@ open Spec Private Stopped StaticWave GraphSigner QuantumBridge Security
   _root_.Quantum _root_.Quantum.Sponge StaticWave.Cut Base.Domination
 open scoped ENNReal
 
-noncomputable def price [Params] (d : Multiset ForsPrice.View) : ℝ≥0∞ :=
-  6 * Event.qrpmRate (2^79 + (2^79 - 1)) d
-
-theorem price_mono [Params] : Monotone' price := by
-  intro d d' hd
-  unfold price Event.qrpmRate preimageRateBound
-  rw [Event.covCount_div_eq_price, Event.covCount_div_eq_price]
-  exact mul_le_mul' le_rfl (add_le_add le_rfl (max_le_max (ForsPrice.price_mono d d' hd) le_rfl))
 
 noncomputable def crossingFee : ℝ≥0∞ := ((2:ℝ≥0∞)^240)⁻¹
 noncomputable def guardFee : ℝ≥0∞ := ((2:ℝ≥0∞)^400)⁻¹

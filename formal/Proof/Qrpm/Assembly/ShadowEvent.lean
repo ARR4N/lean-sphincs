@@ -381,11 +381,6 @@ theorem freshBound_congr {S S' : Set (Dbs KeccakRate KeccakCapacity)} [Decidable
   convert h
 
 open scoped Classical in
-/-- **The fresh bound of every shadow slice** below `T` database entries, at every actual `W`:
-`qrpmRate (N + T) d`. -/
-theorem freshBound_slice_shadowBad (hπ : PermGood π 18) (T : ℕ) (W : Hw KeccakRate KeccakCapacity)
-    (m : M) : FreshBound (slice (shadowBad π N F structTgt covTail d) W m) T (qrpmRate (N + T) d) := by
-  exact freshBound_congr (slice_shadowBad W m) (freshBound_slice_qrpmBad hπ T F m)
 
 /-- Coverage targets of `W` among those of `F`. -/
 theorem covTgt_mono {W W' : Hw KeccakRate KeccakCapacity} {m : M}

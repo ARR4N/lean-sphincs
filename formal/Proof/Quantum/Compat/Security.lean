@@ -1,6 +1,6 @@
 module
 
-public import Proof.Quantum.Compat.HashScheme
+public import Proof.Quantum.Compat.Oracles
 
 /-!
 # Single-key permutation experiments and internal oracles
@@ -38,8 +38,6 @@ abbrev HashWorld (D : Type) := (D → DigestResponse) × (D → ExpansionRespons
 
 noncomputable def permHonest (p : Profile) (w : PermWorld) : Honest := schemeAt p w.2 w.1
 
-def hashHonest {D : Type} (enc : Bytes → D) (p : Profile) (w : HashWorld D) : Honest :=
-  HashScheme.honest p w.2.2 (HashScheme.romHashes enc w.1 w.2.1)
 
 noncomputable def quantumPermutation (w : PermWorld) := unitaryOracle (rpmAction w.1)
 
@@ -47,16 +45,10 @@ variable {D : Type} [Fintype D] [DecidableEq D]
 
 noncomputable def quantumHashes (w : HashWorld D) := unitaryOracle (romAct w.1 w.2.1)
 
-noncomputable def romAt {D : Type} [Fintype D] [DecidableEq D] (enc : Bytes → D)
-    (p : Profile) (a : Adversary (romReg D)) : ℝ≥0∞ :=
-  avg fun H ↦ avg fun X ↦ avg fun s ↦ win (romAct H X) (HashScheme.honest p s (HashScheme.romHashes enc H X)) a
 
 noncomputable def rpmWin (p : Profile) (a : Adversary (rpmReg (X × Z))) : ℝ≥0∞ :=
   avg fun σ ↦ avg fun s ↦ win (rpmAction σ) (schemeAt p s σ) a
 
-noncomputable def romAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary (romReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D)) quantumHashes (hashHonest enc p) q s a
 
 noncomputable def rpmWinWithin (p : Profile) (q s : ℕ) (a : Adversary (rpmReg (X × Z))) : ℝ≥0∞ :=
   sampledWinWithin (uniform PermWorld) quantumPermutation (permHonest p) q s a
@@ -116,16 +108,6 @@ def romSplit (D : Type) [Fintype D] [DecidableEq D] :
     romChoiceReg D ≃ romReg D false ⊕ romReg D true :=
   Equiv.refl _
 
-/-- The QROM game at the address map `enc` with coherently chosen port. -/
-noncomputable def romChoiceAt (enc : Bytes → D) (p : Profile)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) : ℝ≥0∞ :=
-  avg fun H ↦ avg fun Xp ↦ avg fun s ↦
-    win (choiceAct (romSplit D) (romAct H Xp)) (HashScheme.honest p s (HashScheme.romHashes enc H Xp)) a
-
-noncomputable def romChoiceAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D))
-    (fun w ↦ unitaryOracle (choiceAct (romSplit D) (romAct w.1 w.2.1))) (hashHonest enc p) q s a
 
 end rom
 
@@ -156,19 +138,6 @@ abbrev choiceReg (D : Type) [Fintype D] [DecidableEq D] : Unit → QReg :=
 noncomputable def choiceHashes (P : ℕ) (w : HashWorld D) :=
   oracle P (Choice.choiceAct (Choice.romSplit D) (romAct w.1 w.2.1))
 
-noncomputable def romAt (enc : Bytes → D) (p : Profile) (a : Adversary P (romReg D)) : ℝ≥0∞ :=
-  sampledWin (uniform (HashWorld D)) (hashes P) (hashHonest enc p) a
-
-noncomputable def romChoiceAt (enc : Bytes → D) (p : Profile) (a : Adversary P (choiceReg D)) :
-    ℝ≥0∞ := sampledWin (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p) a
-
-noncomputable def romAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary P (romReg D)) : ℝ≥0∞ :=
-  sampledWinWithin (uniform (HashWorld D)) (hashes P) (hashHonest enc p) q s a
-
-noncomputable def romChoiceAtWithin (enc : Bytes → D) (p : Profile) (q s : ℕ)
-    (a : Adversary P (choiceReg D)) :
-    ℝ≥0∞ := sampledWinWithin (uniform (HashWorld D)) (choiceHashes P) (hashHonest enc p) q s a
 
 abbrev Rpm := rpmReg (X × Z)
 /-- Each slot selects forward or inverse access coherently. -/

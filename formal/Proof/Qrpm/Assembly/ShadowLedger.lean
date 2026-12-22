@@ -148,56 +148,6 @@ open StaticWave.Cut
 
 variable [Fintype M] [DecidableEq M]
 
-/-- **`predicted_access` for the ledger event**, charge `6 · qrpmRate (2^79 + (2^79 - 1)) d`, from
-database grade `N` with `N + 1 ≤ 2^79 - 1`. -/
-theorem predicted_access_bad (hπ : PermGood π 18) (m₀ : Finset (@Joint.Coord p.params) × M)
-    (i : SpongePort) {A : QReg} (E : QReg) (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Store p M)) (d : Multiset (@Security.ForsPrice.View p.params))
-    (n : ℕ) {N : ℕ}
-    (hN : N + 1 ≤ 2^79 - 1)
-    (hg : QuerySupportedOn (fun a : A × Store p M ↦ dbGrade a.2.1) (Set.Iic N) ρ.matrix) :
-    letI := p.params;
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ bad (M := M) π p P T y f t j d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ bad (M := M) π p P T y f t j d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  letI := p.params
-  predicted_access m₀ i E e ρ _ d n (fun d' ↦ Event.qrpmRate (2^79 + (2^79 - 1)) d')
-    (fun _ W m ↦ Shadow.upClosed_slice_shadowBad W m) (fun d' ↦ Event.qrpmRate_ne_top _ d')
-    (fun _ W m ↦ (Shadow.freshBound_slice_shadowBad hπ (2^79 - 1) W m).mono hN) hg
-
-/-- The same from the actual grade `Pruning.grade` at most `N`. -/
-theorem predicted_access_bad_grade (hπ : PermGood π 18) (m₀ : Finset (@Joint.Coord p.params) × M)
-    (i : SpongePort) {A : QReg} (E : QReg) (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Store p M)) (d : Multiset (@Security.ForsPrice.View p.params))
-    (n : ℕ) {N : ℕ}
-    (hN : N + 1 ≤ 2^79 - 1)
-    (hg : letI := p.params;
-      QuerySupportedOn (fun a ↦ GraphRuntime.Staged.Pruning.grade π (material p P T) y f a.2)
-        (Set.Iic N) ρ.matrix) :
-    letI := p.params;
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ bad (M := M) π p P T y f t j d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ bad (M := M) π p P T y f t j d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  predicted_access_bad hπ m₀ i E e ρ d n hN
-    (Room.supported_live_grade p (material p P T) π y f hg)
-
-/-- **At geometric grade at most `2^72`.** -/
-theorem predicted_access_bad_grade72 (hπ : PermGood π 18)
-    (m₀ : Finset (@Joint.Coord p.params) × M)
-    (i : SpongePort) {A : QReg} (E : QReg) (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Store p M)) (d : Multiset (@Security.ForsPrice.View p.params))
-    (n : ℕ)
-    (hg : letI := p.params;
-      QuerySupportedOn (fun a ↦ GraphRuntime.Staged.Pruning.grade π (material p P T) y f a.2)
-        (Set.Iic (2^72)) ρ.matrix) :
-    letI := p.params;
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ bad (M := M) π p P T y f t j d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ bad (M := M) π p P T y f t j d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  predicted_access_bad_grade hπ m₀ i E e ρ d n (by norm_num) hg
 
 end access
 

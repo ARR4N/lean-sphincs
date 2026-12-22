@@ -2,7 +2,6 @@ module
 
 public import Proof.Qrpm.Assembly.Prior
 public import Proof.Qrpm.Assembly.LoadSelf
-public import Proof.Quantum.StaticWave.Translated
 
 @[expose] public section
 
@@ -38,19 +37,6 @@ theorem cell_inj {m : Req} {b : Base} {L : ℕ}
   exact aliased_of_eq (selfCell P root k k' π m) (b := b + BitVec.ofNat 160 j)
     (fun h' ↦ hne (congrArg (Prod.mk m) h')) h
 
-/-- Joint law of the physical `h` table and the full stopped trajectory of
-translated Keccak rates, for each fixed window not meeting a self-alias. -/
-theorem program_window {m : Req} {b : Base} {L : ℕ}
-    (hoff : ∀ d ∈ window (Prod.mk m) b L, d ∉ aliasLabels P root k k' π m)
-    (hit : X → Bool) (g : List (Lab × X) → (Z → X) → ℝ≥0∞) :
-    let ds := window (Prod.mk m) b L
-    avg (fun h : Z → X ↦ g (grindR hit (fun d ↦ translate P root k π d
-      (h (cell P root k k' π d))) ds) h) =
-    avg fun u : Lab → X ↦ avg fun v : Z → X ↦
-      g (grindR hit u ds)
-        (program (physical (cell P root k k' π) (translate P root k π) (grindR hit u ds)) v) :=
-  avg_translated_program hit (window (Prod.mk m) b L) (cell P root k k' π)
-    (translate P root k π) (cell_inj P root k k' π hoff) g
 
 /-- One charge for all three prior lookups, previous programs and self-aliases. -/
 theorem prior_window (p : Profile) {α : Type} [Fintype α] (m : α → Req) (D W : α → DbReg X Z)

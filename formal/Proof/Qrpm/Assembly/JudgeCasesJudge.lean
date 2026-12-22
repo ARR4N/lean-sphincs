@@ -2,7 +2,9 @@ module
 
 public import Proof.Qrpm.Assembly.JudgeCasesEvent
 public import Proof.Qrpm.Assembly.JudgeLink
+public import Proof.Qrpm.Assembly.JudgeWindow
 public import Proof.Qrpm.Assembly.JudgeWitness
+public import Proof.Quantum.StaticWave.Classified
 
 @[expose] public section
 

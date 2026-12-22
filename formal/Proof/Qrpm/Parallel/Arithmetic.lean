@@ -1,6 +1,6 @@
 module
 
-public import Proof.Quantum.Curves.Static
+public import Proof.Quantum.Curves.Root
 
 @[expose] public section
 

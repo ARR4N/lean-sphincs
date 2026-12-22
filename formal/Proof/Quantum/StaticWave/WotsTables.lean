@@ -1,8 +1,11 @@
 module
 
 public import Proof.Quantum.StaticWave.WotsCongr
+public import Proof.Quantum.Truncation.Agreement
+public import Proof.Quantum.Truncation.Bytes
 public import Proof.Quantum.Truncation.Generated
 public import Proof.Quantum.Stopped.Bytes
+public import Proof.Spec.Decode
 
 @[expose] public section
 

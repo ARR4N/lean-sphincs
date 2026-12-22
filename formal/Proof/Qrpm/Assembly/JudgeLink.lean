@@ -1,7 +1,8 @@
 module
 
 public import Proof.Qrpm.Assembly.JudgeCalls
-public import Proof.Qrpm.Assembly.JudgeClassify
+public import Proof.Qrpm.Assembly.PathsBlocks
+public import Proof.Quantum.StaticWave.WotsTables
 public import Proof.Qrom.Assembly.LogReadWin
 
 @[expose] public section
@@ -31,7 +32,7 @@ particular in the shadow world of the judge (`held_trace_shadow`).
 namespace leanSphincs.QuantumGame.Qrpm.Judge
 
 open _root_.Quantum _root_.Quantum.Sponge QuantumBridge Core Shadow Spec Private Stopped
-  Paths GraphLabels GraphRuntime.Staged.Pruning
+  Paths
 open OracleComp OracleSpec
 
 /-! ## Byte calls are short -/
@@ -249,41 +250,6 @@ theorem held_trace {π : Equiv.Perm (X × Z)} {V : DbReg X Z} {t : SpongeKeys X 
       pk (decMessage f.1) (decSignature p f.2)) :
     ∃ b, heldEval π V (keccakProg x) = some b :=
   held_verify_calls ht P T _ f h x (byteCalls_of_mem_trace_perm p _ R pk f hf hx)
-
-variable (π : Equiv.Perm (X × Z)) (p : Profile) (P : Word) (T : Table) (y : @Round p.params → X)
-
-/-- The typed key of the private party in the shadow world. -/
-noncomputable abbrev shadowKey (F D : DbReg X Z) : @PublicKey p.params :=
-  (leanSphincs.Quantum.Codec.keysOf p (StaticWave.Wots.keccakTable
-    (withBases (publicH (shadowPerm π F D)) zeroBases))
-    (@StaticWave.Wots.shakeTable p.params P T) zeros).1
-
-/-- **Every input of the shadow world's typed trace of a held judge acceptance has a held
-Keccak-256 run** on the physical view. -/
-theorem held_trace_shadow {f : JointKey}
-    (hf : Function.Injective (@capAt p.params (material p P T) π y f))
-    {W D : DbReg X Z} (hs : Sub W (shadowF π p P T y f))
-    (hc : NoContact (shadowF π p P T y f) W D) {o : Output}
-    (hacc : heldEval π (hwView W D) (verifyProg P T (judgeKey p P y) o.1) = some true) {x : Bytes}
-    (hx : x ∈ @Security.SignatureWitness.trace p.params
-      (StaticWave.Wots.keccakTable
-        (withBases (publicH (shadowPerm π (shadowF π p P T y f) D)) zeroBases))
-      (shadowKey π p P T (shadowF π p P T y f) D) (decMessage o.1.1) (decSignature p o.1.2)) :
-    ∃ b, heldEval π (hwView W D) (keccakProg x) = some b := by
-  have hpk : @encPublicKey p.params (shadowKey π p P T (shadowF π p P T y f) D) =
-      judgeKey p P y :=
-    (leanSphincs.Quantum.Codec.honest_pk (@StaticWave.Wots.hashesAgree p.params _
-      (length_withBases (publicH_length _) zeroBases) P T) zeros).symm.trans
-      (detached_pk_shadow π p P T y hf D)
-  have hlen : o.1.2.length = SIG := by
-    by_contra hne
-    have h := verifyProg_shadow hs hc P T _ o.1 hacc
-    unfold Gen.verify at h
-    rw [ite_eq_left_of_eq_true _ _ (eq_true (Or.inr (Or.inr hne)))] at h
-    exact Bool.false_ne_true h
-  rw [← hpk] at hacc
-  exact held_trace ((fills_shadowKeys _ D).of_sub (sub_hwView hs hc)) p P T zeroBases _ o.1 hlen
-    hacc hx
 
 end leanSphincs.QuantumGame.Qrpm.Judge
 

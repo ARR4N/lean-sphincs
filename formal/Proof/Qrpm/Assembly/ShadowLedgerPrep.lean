@@ -31,20 +31,6 @@ open StaticWave.Cut
 
 variable [Fintype M] [DecidableEq M]
 
-/-- **One sponge call in a prepared world**, at geometric grade at most `2^72`. -/
-theorem predicted_access_prepared (h : Prepared π p P T y f t)
-    (m₀ : Finset (@Joint.Coord p.params) × M)
-    (i : SpongePort) {A : QReg} (E : QReg) (e : A ≃ spongeIn KeccakRate KeccakCapacity i × E)
-    (ρ : SubState (A × Store p M)) (d : Multiset (@Security.ForsPrice.View p.params)) (n : ℕ)
-    (hg : letI := p.params;
-      QuerySupportedOn (fun a ↦ GraphRuntime.Staged.Pruning.grade π (material p P T) y f a.2)
-        (Set.Iic (2^72)) ρ.matrix) :
-    letI := p.params;
-    predicted (A := QReg.of (spongeIn KeccakRate KeccakCapacity i × E))
-        (fun d' ↦ bad (M := M) π p P T y f t j d') d n (accessed m₀ i E e ρ) ^ (2⁻¹ : ℝ) ≤
-      predicted (fun d' ↦ bad (M := M) π p P T y f t j d') d n ρ ^ (2⁻¹ : ℝ) +
-        (forecast (fun d' ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d') d n * wt ρ) ^ (2⁻¹ : ℝ) :=
-  predicted_access_bad_grade72 h.perm m₀ i E e ρ d n hg
 
 end access
 

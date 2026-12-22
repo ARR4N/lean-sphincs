@@ -1,6 +1,5 @@
 module
 
-public import Proof.Quantum.StaticWave.Interaction
 public import Proof.Quantum.StaticWave.Partition
 
 @[expose] public section

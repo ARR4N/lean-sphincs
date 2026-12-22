@@ -56,20 +56,5 @@ theorem residual_gentle (h : Good π p P T y f) (hb : Bounded b q p.limit) :
 noncomputable def uncutContact : ℝ≥0∞ :=
   avg fun R : Bases ↦ Joint.contactWeight π p P R us uv m₀ b (world p T y f)
 
-/-- Resampling neither the assignment nor the world: this is a change of coordinates
-on the uniform product, with the verifier kept inside the contact measurement. -/
-theorem avg_uncutContact_le (hb : Bounded b q p.limit) :
-    (avg fun w : Word × Table ↦ avg fun π ↦ avg fun y ↦ avg fun f ↦
-      uncutContact π p w.1 w.2 y f us uv m₀ b) ^ (2⁻¹ : ℝ) ≤
-      12 * q / 2^80 + (2^42 : ℝ≥0∞)⁻¹ := by
-  let _ := p.params
-  refine le_trans ?_ (Joint.rpow_inv_two_avg_contactWeight_le p us uv m₀ b hb)
-  refine Compare.root_mono (le_of_eq ?_)
-  rw [avg_prod]
-  refine avg_congr fun P ↦ ?_
-  rw [avg_comm]
-  refine avg_congr fun π ↦ ?_
-  rw [avg_comm (f := fun (R : Bases) w ↦ Joint.contactWeight π p P R us uv m₀ b w)]
-  exact Joint.avg_world_assign fun w ↦ avg fun R ↦ Joint.contactWeight π p P R us uv m₀ b w
 
 end leanSphincs.QuantumGame.Qrpm.GraphRuntime.Staged.Pruning

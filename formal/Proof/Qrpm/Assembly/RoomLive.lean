@@ -1,7 +1,9 @@
 module
 
 public import Proof.Qrpm.Assembly.RoomGrade
-public import Proof.Qrpm.Assembly.LiveMass
+public import Proof.Qrpm.Assembly.LiveCount
+public import Proof.Qrpm.Assembly.Sparse
+public import Proof.Quantum.Curves.Budget
 
 @[expose] public section
 

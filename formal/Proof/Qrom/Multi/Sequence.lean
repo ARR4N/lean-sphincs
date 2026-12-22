@@ -7,9 +7,7 @@ public import Proof.Quantum.Multi.Lift
 
 namespace leanSphincs.QuantumGame.Multi.Shared
 
-open IPFunctor Private Stopped StaticWave GraphSigner QuantumBridge Spec QuantumGame.Qrom
-  QuantumGame.Qrom.Assembly Coordinates _root_.Quantum _root_.Quantum.QuantumRuntime
-  _root_.Quantum.Qrom _root_.Quantum.Sponge _root_.Quantum.Xmss.Assembly _root_.Quantum.Xmss.Hybrid
+open IPFunctor _root_.Quantum _root_.Quantum.Sponge _root_.Quantum.Xmss.Assembly _root_.Quantum.Xmss.Hybrid
 
 section
 variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]

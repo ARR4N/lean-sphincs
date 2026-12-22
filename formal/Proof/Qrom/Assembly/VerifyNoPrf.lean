@@ -1,6 +1,8 @@
 module
 
-public import Proof.Qrom.Assembly.CoreGame
+public import Proof.Qrpm.Assembly.CoreProg
+public import Proof.Qrpm.Assembly.CoreRead
+public import Proof.Quantum.Games.Direct
 public import Proof.Quantum.InputCap.Agree
 
 @[expose] public section
@@ -259,24 +261,5 @@ theorem same_verify (pk m sig : Bytes) :
 
 end verify
 
-/-- Off `112`-byte inputs the hashes of `progHashes` are one call, of `32`-byte answers,
-whatever the bases. -/
-theorem same_keccak_progHashes (P : Word) (T : Table) (R R' : Bases) (x : Bytes)
-    (hx : x.length ≠ 112) :
-    SameProg ((progHashes P T R).keccak256 x) ((progHashes P T R').keccak256 x)
-      fun y ↦ N ≤ y.length := by
-  unfold progHashes
-  dsimp only
-  rw [ite_eq_right hx, ite_eq_right hx]
-  refine ⟨rfl, fun y ↦ ?_⟩
-  change N ≤ (digestBytes y).length
-  rw [digestBytes, bytesLE, List.length_ofFn]
-  decide
-
-/-- **The verifier program does not depend on the PRF bases**, for every key, message and
-signature. -/
-theorem verify_no_prf (P : Word) (T : Table) (R R' : Bases) (pk m σ : Bytes) :
-    Gen.verify (progHashes P T R) pk m σ = Gen.verify (progHashes P T R') pk m σ :=
-  (same_verify _ _ (same_keccak_progHashes P T R R') pk m σ).1
 
 end leanSphincs.QuantumGame.Qrom.Assembly.Staged

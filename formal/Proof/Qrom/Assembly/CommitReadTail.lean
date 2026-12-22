@@ -2,7 +2,6 @@ module
 
 public import Proof.Qrom.Assembly.CommitReadDet
 public import Proof.Qrom.Assembly.TrialRequest
-public import Proof.Qrom.Assembly.WindowFree
 
 @[expose] public section
 

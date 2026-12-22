@@ -1,6 +1,6 @@
 module
 
-public import Proof.Qrom.Assembly.MassSecret
+public import Proof.Qrom.Bytes
 public import Proof.Qrom.Assembly.MassSources
 
 @[expose] public section
@@ -96,10 +96,6 @@ theorem split_toList (T : Private.Table) (sl : Private.Slot) (i : Fin 1024) :
     (split T (sl, i)).toList = ((T sl).toList.drop (20 * i.val)).take 20 :=
   chunk_toList (T sl) i
 
-/-- The slice set of `Mass` at a word offset is the set of streams with that word. -/
-theorem mem_sliceSet_iff (s : Private.Stream) (i : Fin 1024) (w : List UInt8) :
-    s ∈ Mass.sliceSet 20480 (20 * i.val) w ↔ (chunk s i).toList = w := by
-  rw [Mass.mem_sliceSet, chunk_toList]
 
 theorem card_word : Fintype.card Private.Word = 2 ^ 160 := card_bytes 20
 

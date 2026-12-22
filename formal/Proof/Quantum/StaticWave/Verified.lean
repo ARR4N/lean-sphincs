@@ -1,7 +1,8 @@
 module
 
 public import Proof.Quantum.StaticWave.GraphPublic
-public import Proof.Quantum.StaticWave.Prices
+public import Proof.Quantum.StaticWave.WindowsQrpm
+public import Proof.Quantum.StaticWave.WotsExposed
 
 @[expose] public section
 
@@ -50,14 +51,6 @@ theorem scan_le_verified (len : ∀ x, (G x).length = 32) (hg : Good p G P T) :
     rw [bounded_eq_detached p P T R len hg, capped_eq_detached p P T R len hg hb]
     rfl
 
-theorem qrom_private_le_verified (b : Adversary Qrom.OnlyH) :
-    Qrom.privateWin p b ≤
-      (avg fun H ↦ avg fun P ↦ avg fun T ↦ verified p P T (Qrom.hAct H) (Surrogates.forget p b)
-        (Qrom.publicH H)) + qromWotsLoss p + windowLoss p := by
-  refine le_trans ?_ (add_le_add (add_le_add le_rfl (qromWotsBad_le p)) le_rfl)
-  unfold qromWotsBad
-  simp only [← avg_add]
-  exact qrom_privateWin_le_of p b fun H P T hg ↦ scan_le_verified p P T _ b _ (Qrom.publicH_length H) hg
 
 theorem qrpm_private_le_verified (b : Adversary Qrpm.Ports) :
     Qrpm.privateWin p b ≤

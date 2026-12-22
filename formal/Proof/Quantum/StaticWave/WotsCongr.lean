@@ -1,6 +1,9 @@
 module
 
-public import Proof.Quantum.Selection.Qrom
+public import Proof.Quantum.Selection.Keys
+public import Proof.Quantum.Selection.Trials
+public import Proof.Reduction.Natural
+public import Proof.Scheme.VerificationCost
 public import Proof.Scheme.Bytes
 
 @[expose] public section

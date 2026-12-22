@@ -1,7 +1,8 @@
 module
 
 public import Proof.Qrpm.Assembly.GraphSurrogate
-public import Proof.Quantum.StaticWave.VerifiedBudget
+public import Proof.Qrpm.Assembly.Loaded
+public import Proof.Qrpm.Assembly.Verified
 
 @[expose] public section
 
@@ -68,14 +69,5 @@ theorem frozenWin_le_clean (w : Word × Table) : frozenWin p a w ≤ cleanWin p 
     exact avg_le (contribution_le p a w π y)
   · rw [flag_true h, one_mul]; exact le_self_add
 
-theorem frozenEstimate_of_clean (h : ∀ q ≤ 2^65, ∀ b : Adversary Ports, Bounded b q p.limit →
-    avg (cleanWin p b) ≤ Curves.beforeStatic (Curves.Qrpm.budget p q) ((2^51)⁻¹)) : FrozenEstimate p := by
-  intro q hq b hb
-  refine (avg_mono (frozenWin_le_clean p b)).trans ?_
-  rw [avg_add, avg_const]
-  refine (add_le_add (h q hq b hb) le_rfl).trans ?_
-  unfold Curves.beforeStatic
-  rw [add_assoc]
-  exact add_le_add le_rfl (by cases p <;> simp only [publicLoss] <;> ennreal_num)
 
 end leanSphincs.QuantumGame.Qrpm.Load

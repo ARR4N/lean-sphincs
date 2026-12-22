@@ -2,7 +2,6 @@ module
 
 public import Proof.Quantum.Games.Encoding
 public import Proof.Qrom.Bytes
-public import Proof.Quantum.Qrom.TableLaw
 public import Proof.Quantum.Games.Compare
 public import Proof.Quantum.Windows.Landing
 
@@ -25,15 +24,6 @@ open scoped ENNReal
 
 /-! ## Generic facts -/
 
-/-- Overwriting the cells of uniform values in a uniform function gives a uniform function. -/
-theorem avg_fill {Pos D Y : Type} [Fintype Pos] [DecidableEq Pos] [Fintype D] [DecidableEq D]
-    [Fintype Y] [Zero Y] (T : LazyTable Pos D Y) (f : (D → Y) → ℝ≥0∞) :
-    avg f = avg fun v : Pos → Y ↦ avg fun H ↦ f (T.fill v v H) := by
-  have hs := T.sum_sum_fill fun _ H ↦ f H
-  have ha : (Fintype.card (Pos → Y) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  simp only [avg, ← Finset.mul_sum]
-  rw [hs, nsmul_eq_mul, mul_left_comm, ← mul_assoc _ (Fintype.card (Pos → Y) : ℝ≥0∞),
-    ENNReal.inv_mul_cancel ha (ENNReal.natCast_ne_top _), one_mul]
 
 /-- A property holding at no more than one point has probability at most `1 / |S|`. -/
 theorem avg_flag_le_inv_card {S : Type} [Fintype S] (P : S → Prop)
@@ -129,121 +119,8 @@ theorem shakeInput_injective (p : Profile) (s : Seed) (P : Word) :
 
 /-! ## SHAKE -/
 
-/-- The SHAKE table at seed `s`: the key cell first, then the slot cells under `Pof (v none)`. -/
-noncomputable def shakeTable (p : Profile) (s : Seed) :
-    LazyTable (Option Slot) Address ExpansionResponse where
-  cell o v := address (shakeInput p s (Pof (v none)) o)
-  pre o o' := o = none ∧ o' ≠ none
-  wf := by
-    have h₀ : Acc (fun o o' : Option Slot ↦ o = none ∧ o' ≠ none) none :=
-      ⟨_, fun _ h ↦ absurd rfl h.2⟩
-    exact ⟨fun _ ↦ ⟨_, fun _ h ↦ h.1 ▸ h₀⟩⟩
-  dep := by
-    rintro (_ | i) v v' h
-    · exact congrArg address (shakeInput_none p s _ _)
-    · exact congrArg (fun P ↦ address (shakeInput p s (Pof P) (some i)))
-        (h none ⟨rfl, Option.some_ne_none i⟩)
-  inj v o o' h :=
-    shakeInput_injective p s _ (address_inj (by rw [length_shakeInput]; omega)
-      (by rw [length_shakeInput]; omega) h)
-
-/-- `X` with the SHAKE cells at seed `s` overwritten by `v`. -/
-noncomputable def fillX (p : Profile) (s : Seed) (v : Option Slot → ExpansionResponse)
-    (X : Address → ExpansionResponse) : Address → ExpansionResponse :=
-  (shakeTable p s).fill v v X
-
-theorem fillX_key (p : Profile) (s : Seed) (v : Option Slot → ExpansionResponse)
-    (X : Address → ExpansionResponse) : fillX p s v X (address (keyInput p s)) = v none :=
-  (shakeTable p s).fill_cell v v X none
-
-theorem fillX_slot (p : Profile) (s : Seed) (v : Option Slot → ExpansionResponse)
-    (X : Address → ExpansionResponse) (i : Slot) :
-    fillX p s v X (address (slotInput (Pof (v none)) s i)) = v (some i) :=
-  (shakeTable p s).fill_cell v v X (some i)
-
-theorem fillX_of_ne {p : Profile} {s : Seed} {v : Option Slot → ExpansionResponse}
-    {X : Address → ExpansionResponse} {z : Address} (hk : z ≠ address (keyInput p s))
-    (hi : ∀ i, z ≠ address (slotInput (Pof (v none)) s i)) : fillX p s v X z = X z :=
-  (shakeTable p s).fill_of_forall_ne fun o ↦ match o with
-    | none => hk.symm
-    | some i => (hi i).symm
-
-theorem avg_fillX (p : Profile) (s : Seed) (f : (Address → ExpansionResponse) → ℝ≥0∞) :
-    avg f = avg fun v ↦ avg fun X ↦ f (fillX p s v X) :=
-  avg_fill (shakeTable p s) f
-
-theorem carries_of_fillX_ne {p : Profile} {s : Seed} {v : Option Slot → ExpansionResponse}
-    {X : Address → ExpansionResponse} {z : Address} (h : fillX p s v X z ≠ X z) :
-    Carries (List.drop 42) 74 s z := by
-  by_contra hc
-  exact h ((shakeTable p s).fill_of_forall_ne fun o e ↦
-    hc ⟨_, length_shakeInput p s _ o, shakeInput_seed p s _ o, e⟩)
-
-/-- For a fixed basis query, at most one seed makes the overwritten SHAKE table answer
-differently. -/
-theorem avg_changed_fillX (p : Profile) (v : Option Slot → ExpansionResponse)
-    (H : Address → DigestResponse) (X : Address → ExpansionResponse) (i : Bool)
-    (x : romReg Address i) :
-    avg (fun s : Seed ↦ flag (romAct H X i x ≠ romAct H (fillX p s v X) i x)) ≤
-      (2 ^ 256 : ℝ≥0∞)⁻¹ := by
-  rw [← card_seed]
-  refine avg_flag_le_inv_card _ fun s s' hs hs' ↦ ?_
-  cases i with
-  | false => exact absurd rfl hs
-  | true =>
-    exact (carries_of_fillX_ne (ne_of_oracleEquiv_ne x hs)).unique (by omega)
-      (carries_of_fillX_ne (ne_of_oracleEquiv_ne x hs'))
 
 /-! ## PRF -/
 
-/-- The PRF table at key `k`: the cells of the requests, in no order. -/
-def prfTable (P : Word) (k : Seed) : LazyTable Req Address DigestResponse where
-  cell m _ := address (prfInput P k m)
-  pre _ _ := False
-  wf := ⟨fun _ ↦ ⟨_, fun _ h ↦ h.elim⟩⟩
-  dep _ _ _ _ := rfl
-  inj _ m m' h := by
-    have e := address_inj (by rw [length_prfInput]; omega) (by rw [length_prfInput]; omega) h
-    exact Vector.toList_inj.mp ((prfInput_req P k m).symm.trans
-      ((congrArg (List.drop 72) e).trans (prfInput_req P k m')))
-
-/-- `H` with the PRF cells at key `k` overwritten by `w`. -/
-noncomputable def fillH (P : Word) (k : Seed) (w : Req → DigestResponse)
-    (H : Address → DigestResponse) : Address → DigestResponse :=
-  (prfTable P k).fill w w H
-
-theorem fillH_prf (P : Word) (k : Seed) (w : Req → DigestResponse)
-    (H : Address → DigestResponse) (m : Req) : fillH P k w H (address (prfInput P k m)) = w m :=
-  (prfTable P k).fill_cell w w H m
-
-theorem fillH_of_ne {P : Word} {k : Seed} {w : Req → DigestResponse}
-    {H : Address → DigestResponse} {z : Address} (h : ∀ m, z ≠ address (prfInput P k m)) :
-    fillH P k w H z = H z :=
-  (prfTable P k).fill_of_forall_ne fun m ↦ (h m).symm
-
-theorem avg_fillH (P : Word) (k : Seed) (f : (Address → DigestResponse) → ℝ≥0∞) :
-    avg f = avg fun w ↦ avg fun H ↦ f (fillH P k w H) :=
-  avg_fill (prfTable P k) f
-
-theorem carries_of_fillH_ne {P : Word} {k : Seed} {w : Req → DigestResponse}
-    {H : Address → DigestResponse} {z : Address} (h : fillH P k w H z ≠ H z) :
-    Carries (List.take 32) 112 k z := by
-  by_contra hc
-  exact h (fillH_of_ne fun m e ↦
-    hc ⟨_, length_prfInput P k m, prfInput_key P k m, e.symm⟩)
-
-/-- For a fixed basis query, at most one key makes the overwritten PRF table answer
-differently. -/
-theorem avg_changed_fillH (P : Word) (w : Req → DigestResponse) (H : Address → DigestResponse)
-    (X : Address → ExpansionResponse) (i : Bool) (x : romReg Address i) :
-    avg (fun k : Seed ↦ flag (romAct H X i x ≠ romAct (fillH P k w H) X i x)) ≤
-      (2 ^ 256 : ℝ≥0∞)⁻¹ := by
-  rw [← card_seed]
-  refine avg_flag_le_inv_card _ fun k k' hk hk' ↦ ?_
-  cases i with
-  | false =>
-    exact (carries_of_fillH_ne (ne_of_oracleEquiv_ne x hk)).unique (by omega)
-      (carries_of_fillH_ne (ne_of_oracleEquiv_ne x hk'))
-  | true => exact absurd rfl hk
 
 end leanSphincs.QuantumGame.Qrom

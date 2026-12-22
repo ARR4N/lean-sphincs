@@ -69,19 +69,5 @@ noncomputable def fromLabels (G : Hash) (Y : @CanonicalGraphLabels p.params) (m 
     (HiddenGraph.coordinates (Qrom.Graph.otsT (shakeTable P T) privSeed)
       (Qrom.Graph.ftsT (shakeTable P T) privSeed) Y) (base (R m)) (decMessage m)).map encSignature
 
-theorem capped_from_table (H : Qrom.Digests) :
-    (capped p (Qrom.publicH H) P T R).sign =
-      letI := p.params
-      fromLabels p P T R (Qrom.publicH H) (Qrom.Graph.labelsT (shakeTable P T) privSeed H) := by
-  let _ := p.params
-  let _ : ShakeTable := ⟨shakeTable P T⟩
-  funext m
-  have he := Qrom.Graph.keccakOf_input H R (Qrom.Graph.parT (shakeTable P T) privSeed)
-    (Qrom.Graph.otsT (shakeTable P T) privSeed) (Qrom.Graph.ftsT (shakeTable P T) privSeed)
-    (Qrom.Graph.surT (shakeTable P T) privSeed)
-  rw [capped_sign_eq_graphSign _ _ _ _ _ _ _
-    (Qrom.Graph.dataCorrect_tab (shakeTable P T) privSeed _ H he)
-    (Qrom.Graph.coordinatesCorrect_tab (shakeTable P T) privSeed _ H he), graphSign_public]
-  rfl
 
 end leanSphincs.QuantumGame.StaticWave.GraphSigner

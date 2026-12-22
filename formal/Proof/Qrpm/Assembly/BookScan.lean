@@ -57,13 +57,5 @@ theorem fresh_of_windowWith (hB : Laws (M := M) π p P T y t B)
       page_boundWith π p P T y f t us m₀ m w e B price v C room hB hp hF hm hn hcont hfit hs hl hσ
         hgr hfσ hr
 
-/-- Backwards transport on one unrecorded window for the scalar account. -/
-def WindowRule : Prop :=
-  letI := p.params
-  WindowRuleWith π p P T y f t us m₀ (bad π p P T y f t)
-    (fun d ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d) (2^12) (2^72) id
-
-theorem fresh_of_window (h : WindowRule π p P T y f t us m₀) : FreshRule π p P T y f t us m₀ :=
-  fresh_of_windowWith π p P T y f t us m₀ _ _ _ _ _ (laws_bad π p P T y f t) h
 
 end leanSphincs.QuantumGame.Qrpm.Book

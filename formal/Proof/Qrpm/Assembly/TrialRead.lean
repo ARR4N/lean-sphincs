@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrpm.Assembly.TrialVal
-public import Proof.Qrpm.Assembly.LiveMass
+public import Proof.Qrpm.Assembly.LiveStep
 
 @[expose] public section
 

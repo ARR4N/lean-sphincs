@@ -1,6 +1,5 @@
 module
 
-public import Proof.Qrpm.Assembly.Projection
 public import Proof.Qrpm.Parallel.Split
 
 @[expose] public section

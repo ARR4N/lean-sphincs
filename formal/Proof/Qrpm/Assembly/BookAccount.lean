@@ -3,7 +3,6 @@ module
 public import Proof.Qrpm.Assembly.BookState
 public import Proof.Qrpm.Assembly.ShadowLedger
 public import Proof.Qrpm.Assembly.DeploySafe
-public import Proof.Quantum.StaticWave.AwardInteraction
 
 @[expose] public section
 
@@ -108,10 +107,5 @@ noncomputable def accountWith
     fixed := (2^42)⁻¹
     step := (2^60)⁻¹ }
 
-/-- The scalar account. -/
-noncomputable def account : Cut.Account (QReg.of (Store p M)) (@Journal p.params) :=
-  letI := p.params
-  accountWith π p P T y f t (bad π p P T y f t)
-    (fun d ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d) (2^12) (2^72) id
 
 end leanSphincs.QuantumGame.Qrpm.Book

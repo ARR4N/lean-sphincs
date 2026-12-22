@@ -1,7 +1,6 @@
 module
 
-public import Proof.Quantum.Stopped.Persistence
-public import Proof.Quantum.Stopped.Stream
+public import Proof.Quantum.Stopped.Fixed
 public import Proof.Quantum.Stopped.Bytes
 public import Proof.Quantum.Stopped.View
 public import Proof.Spec.Main
@@ -65,7 +64,6 @@ def engine : Engine Cell Y (View p) :=
     view := Quantum.Fibers.outputKept ∘ proj,
     finish := fun _ _ o ↦ finish p H P T (o.map (pair p H P T proj)) }
 
-theorem separate : (engine p H P T proj).Separate := fun _ _ _ _ h ↦ (Prod.mk.inj h).1
 
 theorem injective (m : Req) : Function.Injective ((engine p H P T proj).addr m) :=
   fun _ _ h ↦ (Prod.mk.inj h).2
@@ -122,15 +120,6 @@ theorem detached {I : Type} {Rg : I → QReg} (len : ∀ x, (H x).length = 32)
   (engine p H P T id).detached_eq p len P T O a _ base
     (scanned p H P T id _ (fun _ ↦ bytesLE_ofBytesLE (len _)) len hw)
 
-/-- Runtime 2 on fresh values. Applies to both 256-bit digests and 1088-bit rate
-outputs. This law does not assert that recorded permutation cells are fresh. -/
-theorem price [Fintype Y] [Nonempty Y] {c : ℕ} (hb : Balanced proj c) {W : Type}
-    (a : Policy Cell Y (View p) W) (w : W) (n : ℕ) (hn : n ≤ p.limit) :
-    (engine p H P T proj).run a (fun s _ ↦ @ForsPrice.price p.params s.seen) n (start f) w ≤
-      @Expectation.streamPrice p.params p.limit := by
-  let _ := p.params
-  exact ((engine p H P T proj).stopped_price (injective p H P T proj)
-    (fibers_landedHit_comp proj hb) a n f w).trans (Expectation.streamPrice_mono hn)
 
 end Digest
 end leanSphincs.QuantumGame.Stopped

@@ -1,6 +1,5 @@
 module
 
-public import Proof.Quantum.Multi.Lens
 public import Proof.Quantum.Multi.Award
 public import Proof.Quantum.StaticWave.StageCost
 
@@ -25,77 +24,6 @@ namespace leanSphincs.QuantumGame.Multi
 open _root_.Quantum _root_.Quantum.Sponge _root_.Quantum.Xmss.Hybrid _root_.Quantum.Xmss.Assembly
   IPFunctor StaticWave.GraphSigner
 open Stopped (Answer framed wires Erases)
-
-section lift
-
-variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
-  {n : ℕ} {S : Type} [DecidableEq S] {D : S → Type} {M : Type}
-  {good : LazyProg X Z S D → Prop} {good' : LazyProg X Z (Fin n × S) (TagVal D) → Prop}
-  (u : Fin n) (hg : ∀ p, good p → good' (tagProg u p))
-
-theorem liftT_bind {Ω Ω' : QReg → Type} {A : QReg}
-    (x : QuantumComp LocalSig.instruments.{0} (tmplSpec X Z S D M good) Ω A)
-    (g : ∀ B, Ω B → QuantumComp LocalSig.instruments.{0} (tmplSpec X Z S D M good) Ω' B) :
-    liftT u hg (x.bind g) = (liftT u hg x).bind fun B a ↦ liftT u hg (g B a) := by
-  have h := IFreeM.substitute_bind (tagLens (L := LocalSig.instruments.{0}) (M := M) u hg).toSubstitution
-    (x : IFreeM (QuantumComp.toIPFunctor LocalSig.instruments.{0} (tmplSpec X Z S D M good)) Ω A) g
-  simp only [IFreeM.substitute_toSubstitution] at h
-  exact h
-
-theorem liftT_bind₂ {A B C : QReg} {α β : Type} (x : QComp (tmplSpec X Z S D M good) A B α)
-    (k : α → QComp (tmplSpec X Z S D M good) B C β) :
-    liftT u hg (x.bind k) = QuantumComp₂.bind (liftT u hg x) fun a ↦ liftT u hg (k a) := by
-  refine (liftT_bind u hg x _).trans ?_
-  congr 1
-  funext B p
-  rcases p with ⟨rfl, a⟩
-  rfl
-
-theorem liftT_pure {A : QReg} {α : Type} (a : α) :
-    liftT u hg (QuantumComp₂.pure a : QComp (tmplSpec X Z S D M good) A A α) =
-      QuantumComp₂.pure a :=
-  rfl
-
-theorem liftT_act {A B : QReg} {α : Type} (p : SubInstrument A B α) :
-    liftT u hg (QComp.act p : QComp (tmplSpec X Z S D M good) A B α) = QComp.act p :=
-  rfl
-
-/-- **A reveal of user `u`** is the reveal of the tagged coordinates, read back through `view`. -/
-theorem liftT_revealThen {B C : QReg} {α : Type} (T : Finset S)
-    (k : RevealVals D T × (Finset S × M) → QComp (tmplSpec X Z S D M good) B C α) :
-    liftT u hg (revealThen good T k) =
-      revealThen good' (T.map (tagEmb u)) fun r ↦ liftT u hg (k (untagVals u r.1, view u r.2)) := by
-  rfl
-
-/-- **A program port of user `u`** programs the same cell with tagged dependency reads. -/
-theorem liftT_progThen {B C : QReg} {α : Type} (p : LazyProg X Z S D) (hp : good p)
-    (k : QComp (tmplSpec X Z S D M good) B C α) :
-    liftT u hg (progThen p hp k) = progThen (tagProg u p) (hg p hp) (liftT u hg k) := by
-  cases p <;> rfl
-
-variable {α β : Type}
-
-/-- A fetch of the tagged coordinates of `f`. -/
-def Fetch.tag (f : Fetch D α) : Fetch (TagVal (n := n) D) α where
-  need := f.need.map (tagEmb u)
-  decode r := f.decode (untagVals u r)
-
-theorem Fetch.get_tag (f : Fetch D α) (v : (c : Fin n × S) → TagVal D c) :
-    (Fetch.tag u f).get v = f.get (localVals v u) :=
-  rfl
-
-variable [Fintype M] [DecidableEq M] {B : QReg}
-
-theorem liftT_next (f : Fetch D α) (k : α → Stage X Z D M good B β) :
-    liftT u hg (f.next k) = (Fetch.tag u f).next fun a ↦ liftT u hg (k a) :=
-  liftT_revealThen u hg _ _
-
-/-- **Lifted stages are legal.** -/
-theorem Legal.liftT {x : Stage X Z D M good B α} (h : Legal x) :
-    Legal (Multi.liftT u hg x : Stage X Z (TagVal (n := n) D) (Fin n → M) good' B α) :=
-  ⟨disc_liftT u hg h.disc (by simp), keepsLab_liftT u hg h.keeps⟩
-
-end lift
 
 /-! ## The stages of all users in order -/
 

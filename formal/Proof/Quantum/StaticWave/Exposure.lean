@@ -1,7 +1,6 @@
 module
 
 public import Proof.Quantum.StaticWave.Forecast
-public import Proof.Quantum.StaticWave.Interaction
 
 @[expose] public section
 

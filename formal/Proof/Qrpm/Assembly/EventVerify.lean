@@ -205,43 +205,6 @@ variable {M : Type} [Fintype M] [DecidableEq M] {π : Equiv.Perm (KeccakRate × 
   {covTail : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Bool}
   {d : Multiset Security.ForsPrice.View}
 
-/-- **The verifier's reads on the QRPM event**: on an extension of the hardwired runtime, from an
-operator of database grade at most `t` with no decompressed `⊥`, `n` reads that keep the memory
-(`t + n ≤ N`) end with `√w ≤ n √(ε tr ρ) + √(w ρ + n keepCost ε tr ρ)`, at the event's fresh rate
-`ε = qrpmRate (Nh + (N + 1)) d` with at most `Nh` hardwired cells. -/
-theorem rpow_inv_two_eventWeight_qrpmReads_le
-    [DecidablePred (· ∈ qrpmBad π Nh structTgt covTail d)] (hπ : PermGood π 18)
-    (W₀ : Hw KeccakRate KeccakCapacity) (m₀ : M) {T : QuantumOracleSpec.{0, 0}}
-    (step' : ∀ j, SubInstrument (T.In j × QReg.of (HwReg KeccakRate KeccakCapacity M))
-      (T.Out j × QReg.of (HwReg KeccakRate KeccakCapacity M)) (T.Result j))
-    (h'nb : StepsKeepNoBot step')
-    (h'g : ∀ j r t (σ : Matrix (T.In j × HwReg KeccakRate KeccakCapacity M)
-        (T.In j × HwReg KeccakRate KeccakCapacity M) ℂ),
-      QuerySupportedOn (fun q : T.In j × HwReg KeccakRate KeccakCapacity M ↦ dbGrade q.2.1)
-          (Set.Iic t) σ →
-        QuerySupportedOn (fun q : T.Out j × HwReg KeccakRate KeccakCapacity M ↦ dbGrade q.2.1)
-          (Set.Iic (t + 1)) ((step' j).branch r σ))
-    (N : ℕ) {L : LocalSig.{u, v}} (I : L.Interp) {Ω : QReg → Type w} {A : QReg}
-    (y : QuantumComp L ((hwSpec KeccakRate KeccakCapacity M).sum T) Ω A) {n t : ℕ}
-    (hy : IPFunctor.IFreeM.IsChargeBound y (portCharge fun _ ↦ 1) n)
-    (hyk : IPFunctor.IFreeM.IsChargeBound y
-      (portCharge (nonKeep KeccakRate KeccakCapacity M T)) 0) (htn : t + n ≤ N)
-    {ρ : Matrix (A × HwReg KeccakRate KeccakCapacity M) (A × HwReg KeccakRate KeccakCapacity M) ℂ}
-    (hρ : ρ.PosSemidef)
-    (hg : QuerySupportedOn (fun m : A × HwReg KeccakRate KeccakCapacity M ↦ dbGrade m.2.1)
-      (Set.Iic t) ρ)
-    (hnb : QuerySupportedOn (fun m : A × HwReg KeccakRate KeccakCapacity M ↦ m.2) {s | NoBot s}
-      (MatrixMap.conj ((1 : Matrix A A ℂ) ⊗ₖ compressReg KeccakRate KeccakCapacity M) ρ)) :
-    ((spongeHardwiredRuntime KeccakRate KeccakCapacity W₀ m₀).extend (t := T) step').eventWeight I
-        (hwProjector (qrpmBad π Nh structTgt covTail d)) y ρ ^ (2⁻¹ : ℝ) ≤
-      n * (qrpmRate (Nh + (N + 1)) d * ENNReal.ofReal ρ.trace.re) ^ (2⁻¹ : ℝ) +
-        (potential (hwProjector (qrpmBad π Nh structTgt covTail d)) ρ +
-          n * keepCost KeccakRate KeccakCapacity (qrpmRate (Nh + (N + 1)) d) *
-            ENNReal.ofReal ρ.trace.re) ^ (2⁻¹ : ℝ) := by
-  have h := rpow_inv_two_eventWeight_keepReads_le (qrpmBad π Nh structTgt covTail d)
-    (fun W m ↦ upClosed_slice_qrpmBad W m) W₀ m₀ step' h'nb h'g (qrpmRate_ne_top _ d)
-    (fun W m ↦ freshBound_slice_qrpmBad hπ (N + 1) W m) I y hy hyk htn hρ hg hnb
-  rwa [tsum_rpow_inv_two_ite] at h
 
 end reads
 

@@ -100,10 +100,6 @@ noncomputable def qrpmBad (π : Equiv.Perm (KeccakRate × KeccakCapacity)) (N : 
     (d : Multiset Security.ForsPrice.View) : Set (HwReg KeccakRate KeccakCapacity M) :=
   HwTargetBad π truncate160 structTgt N ∪ HwTargetBad π (covOut d) (covTgt covTail) N
 
-/-- The fresh rate of the QRPM event below `T` entries: the structural and the coverage rates. -/
-noncomputable def qrpmRate (T : ℕ) (d : Multiset Security.ForsPrice.View) : ℝ≥0∞ :=
-  preimageRateBound (X := KeccakRate) (Z := KeccakCapacity) T 18 (2 ^ 928) +
-    preimageRateBound (X := KeccakRate) (Z := KeccakCapacity) T 18 (covCount d)
 
 variable {π : Equiv.Perm (KeccakRate × KeccakCapacity)} {N : ℕ}
   {structTgt : Hw KeccakRate KeccakCapacity → M → List KeccakRate → Option (Bits 160)}
@@ -117,56 +113,11 @@ theorem upClosed_slice_qrpmBad (W : Hw KeccakRate KeccakCapacity) (m : M) :
     (T := slice (HwTargetBad π (covOut d) (covTgt covTail) N) W m) (fun _ ↦ Iff.rfl)
     (upClosed_slice_hwTargetBad W m) (upClosed_slice_hwTargetBad W m)
 
-/-- **The start is outside the event**: no database entry and no hardwired cell. -/
-theorem not_mem_qrpmBad_empty (m : M) :
-    ((Database.empty, Database.empty, Database.empty), hwEmpty KeccakRate KeccakCapacity, m) ∉
-      qrpmBad π N structTgt covTail d := by
-  rintro (h | h)
-  · exact empty_not_mem_hwTargetBad m h
-  · exact empty_not_mem_hwTargetBad m h
 
 open scoped Classical in
-/-- **The fresh bound of every slice** below `T` database entries: `qrpmRate (N + T) d`. -/
-theorem freshBound_slice_qrpmBad [DecidablePred (· ∈ qrpmBad π N structTgt covTail d)]
-    (hπ : PermGood π 18) (T : ℕ) (W : Hw KeccakRate KeccakCapacity) (m : M) :
-    FreshBound (slice (qrpmBad π N structTgt covTail d) W m) T (qrpmRate (N + T) d) :=
-  freshBound_of_union (S := slice (HwTargetBad π truncate160 structTgt N) W m)
-    (T := slice (HwTargetBad π (covOut d) (covTgt covTail) N) W m) (fun _ ↦ Iff.rfl)
-    (freshBound_slice_hwTargetBad_of_tgt hπ
-      (fun _ _ _ y _ ↦ (card_truncate160_fiber y).le) T W m)
-    (freshBound_slice_hwTargetBad_of_tgt hπ (fun W m t y h ↦ by
-      unfold covTgt at h
-      split_ifs at h
-      cases h
-      exact le_rfl) T W m)
 
 /-! ## The rate at Keccak sizes -/
 
-/-- The capacity rates of one target event are at most `54 (T + 1)³ / 2^512`. -/
-theorem preimageRateBound_le_add_cube (T F : ℕ) :
-    preimageRateBound (X := KeccakRate) (Z := KeccakCapacity) T 18 F ≤
-      (F : ℝ≥0∞) / 2 ^ 1088 + ((3 * 18 * (T + 1) ^ 3 : ℕ) : ℝ≥0∞) / 2 ^ 512 := by
-  refine (preimageRateBound_le_cube (by norm_num : 2 ≤ 18) T F).trans ?_
-  rw [card_keccakRate, card_keccakCapacity, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
-  exact max_le le_self_add le_add_self
-
-/-- **The fresh rate, symbolically**: `2^-160 + price d + 2 · 54 (T + 1)³ / 2^512`. -/
-theorem qrpmRate_le_cube (T : ℕ) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d +
-      2 * (((3 * 18 * (T + 1) ^ 3 : ℕ) : ℝ≥0∞) / 2 ^ 512) := by
-  have h1 := preimageRateBound_le_add_cube T (2 ^ 928)
-  have h2 := preimageRateBound_le_add_cube T (covCount d)
-  have hu : ((2 ^ 928 : ℕ) : ℝ≥0∞) / 2 ^ 1088 = (2 ^ 160 : ℝ≥0∞)⁻¹ := by
-    rw [show (2 : ℝ≥0∞) ^ 1088 = 2 ^ 928 * 2 ^ 160 by rw [← pow_add], Nat.cast_pow,
-      Nat.cast_ofNat, ← one_div, ← ENNReal.mul_div_mul_left 1 (2 ^ 160 : ℝ≥0∞)
-        (c := (2 : ℝ≥0∞) ^ 928) (by positivity) (by simp), mul_one]
-  have hp : (covCount d : ℝ≥0∞) / 2 ^ 1088 = Security.ForsPrice.price d := by
-    rw [← covCount_div_eq_price d, card_keccakRate, Nat.cast_pow, Nat.cast_ofNat]
-  rw [hu] at h1
-  rw [hp] at h2
-  refine (add_le_add h1 h2).trans_eq ?_
-  rw [two_mul]
-  abel
 
 /-- At most `2^68` entries the capacity rate `54 (T + 1)³ / 2^512` is below `2^-302`. -/
 theorem cube_div_le_keccak {T : ℕ} (hT : T ≤ 2 ^ 68) :
@@ -181,17 +132,6 @@ theorem cube_div_le_keccak {T : ℕ} (hT : T ≤ 2 ^ 68) :
   have e2 : ((2 ^ 302 : ℕ) : ℝ≥0∞) = 2 ^ 302 := by rw [Nat.cast_pow, Nat.cast_ofNat]
   rwa [e1, e2, Nat.cast_one, one_div] at h
 
-/-- **The fresh rate at Keccak sizes**: for at most `2^68` entries,
-`qrpmRate T d ≤ 2^-160 + price d + 2 · 2^-302`. -/
-theorem qrpmRate_le {T : ℕ} (hT : T ≤ 2 ^ 68) (d : Multiset Security.ForsPrice.View) :
-    qrpmRate T d ≤ (2 ^ 160 : ℝ≥0∞)⁻¹ + Security.ForsPrice.price d + 2 * (2 ^ 302 : ℝ≥0∞)⁻¹ :=
-  (qrpmRate_le_cube T d).trans (by gcongr; exact cube_div_le_keccak hT)
-
-theorem qrpmRate_ne_top (T : ℕ) (d : Multiset Security.ForsPrice.View) : qrpmRate T d ≠ ⊤ := by
-  refine ne_top_of_le_ne_top ?_ (qrpmRate_le_cube T d)
-  refine ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨by simp,
-    Security.ForsPrice.price_ne_top d⟩, ENNReal.mul_ne_top (by simp) ?_⟩
-  exact ENNReal.div_ne_top (ENNReal.natCast_ne_top _) (by positivity)
 
 /-! ## Entering the event -/
 

@@ -2,7 +2,7 @@ module
 
 public import Proof.Qrom.Assembly.CommitTrials
 public import Proof.Qrom.Assembly.EventEnc
-public import Proof.Qrom.Assembly.Ranked
+public import Proof.Quantum.Selection.Keys
 
 @[expose] public section
 
@@ -114,41 +114,9 @@ theorem staticSel_congr {f f' : QueryImpl HashSpec Id} (hc : Committed P data f)
   have hc' := (committed_congr P data h).1 hc
   rw [← hik, staticSel_keyAt hc hi, staticSel_keyAt hc' hi, selection_congr P data h hi]
 
-/-- For digest tables agreeing on the honest trial addresses. -/
-theorem staticSel_congr_xor {H G : Digests} (hc : Committed P data (xorTable H))
-    (h : ∀ z ∈ trialAddrs P data, G z = H z) {K : OtsKey} (hK : K ∈ activeKeys) :
-    staticSel P data (xorTable G) K = staticSel P data (xorTable H) K :=
-  staticSel_congr hc (agreeTrials_tableOf P data address fun z hz =>
-    congrArg Graph.out (h z hz).symm) hK
 
 /-! ### No honest trial hits its Enc target -/
 
-/-- **No honest trial address hits its Enc target** on a committed table, under any memory that
-agrees with the static one on the active keys. -/
-theorem not_mem_encTgt {H : Digests} (hc : Committed P data (xorTable H)) {sel : SelMem}
-    (hsel : ∀ K ∈ activeKeys, sel K = staticSel P data (xorTable H) K) {z : Address}
-    (hz : z ∈ trialAddrs P data) : H z ∉ encTgt P sel z := by
-  obtain ⟨i, hi, l, c, hcL, rfl⟩ := (mem_trialCells P data address).1 hz
-  rintro ⟨K', hK', hd⟩
-  obtain rfl := encCell_unique hK' (encCell_trial P data i l c)
-  obtain ⟨c₀, -, w, hs, -, hother⟩ := staticSel_spec hc hi l
-  unfold encDigest at hd
-  rw [hsel _ (keyAt_mem_activeKeys hi l), hs] at hd
-  dsimp only at hd
-  split at hd
-  · cases hd
-  · rename_i heq
-    have hne : c ≠ c₀ := fun h => heq (by rw [h])
-    exact hother c hcL hne (Option.some.inj hd).symm
-
-/-- **The same for any table `G` agreeing with a committed `H` on the honest trial addresses**, under
-any memory agreeing on the active keys with the static memory of `G` (equivalently of `H`). -/
-theorem not_mem_encTgt_of_agree {H G : Digests} (hc : Committed P data (xorTable H))
-    (h : ∀ z ∈ trialAddrs P data, G z = H z) {sel : SelMem}
-    (hsel : ∀ K ∈ activeKeys, sel K = staticSel P data (xorTable G) K) {z : Address}
-    (hz : z ∈ trialAddrs P data) : G z ∉ encTgt P sel z := by
-  rw [h z hz]
-  exact not_mem_encTgt hc (fun K hK => (hsel K hK).trans (staticSel_congr_xor hc h hK)) hz
 
 /-! ### The graph signer's counters -/
 
@@ -197,28 +165,6 @@ end static
 
 /-! ### Wired tables -/
 
-/-- **A wired table agrees with its free table at the honest trial addresses.** -/
-theorem wired_trialAddrs (p : Spec.Profile) (W : _root_.leanSphincs.QuantumGame.Private.Word) (T : _root_.leanSphincs.QuantumGame.Private.Table)
-    (v : @Graph.Act p.params → _root_.Quantum.Qrom.DigestResponse) (H : Digests) :
-    letI := p.params
-    ∀ (P : PublicParameter) (data : PublicData), ∀ z ∈ trialAddrs P data,
-      Graph.wired p W T v H z = H z :=
-  letI := p.params
-  fun P data _ hz => Graph.free_wired p W T v H _ (posOf_of_mem_trialAddrs P data hz)
-
-/-- On a committed free table, the wired table is committed with the same static memory on the
-active keys. -/
-theorem staticSel_wired (p : Spec.Profile) (W : _root_.leanSphincs.QuantumGame.Private.Word) (T : _root_.leanSphincs.QuantumGame.Private.Table)
-    (v : @Graph.Act p.params → _root_.Quantum.Qrom.DigestResponse) (H : Digests) :
-    letI := p.params
-    ∀ (P : PublicParameter) (data : PublicData), Committed P data (xorTable H) →
-      Committed P data (xorTable (Graph.wired p W T v H)) ∧
-      ∀ K ∈ activeKeys, staticSel P data (xorTable (Graph.wired p W T v H)) K =
-        staticSel P data (xorTable H) K :=
-  letI := p.params
-  fun P data hc =>
-    ⟨(committed_congr_xor P data fun z hz => (wired_trialAddrs p W T v H P data z hz).symm).1 hc,
-      fun _ hK => staticSel_congr_xor hc (wired_trialAddrs p W T v H P data) hK⟩
 
 end leanSphincs.QuantumGame.Qrom.Assembly.Commit
 

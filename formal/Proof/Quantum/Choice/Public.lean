@@ -77,18 +77,8 @@ theorem romDummies_fixed (x0 : D) (H : D → DigestResponse) (Xp : D → Expansi
   rintro (_ | _) t
   exacts [plus_oracleEquiv x0 H t, plus_oracleEquiv x0 Xp t]
 
-/-- The coherent-choice QROM game is the public game at the compiled adversary, for any dummy
-input `x0`. -/
-theorem romChoiceAt_eq (enc : Bytes → D) (x0 : D) (p : Profile)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg D)) :
-    romChoiceAt enc p a = romAt enc p ((compiler (romSplit D) (romDummies x0)).compile a) := by
-  simp only [romChoiceAt, romAt, win_compile _ _ (romDummies_fixed x0 _ _)]
 
 end rom
 
-theorem romChoiceWin_eq (x0 : Address) (p : Profile)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg Address)) :
-    romChoiceWin p a = romWin p ((compiler (romSplit Address) (romDummies x0)).compile a) :=
-  romChoiceAt_eq address x0 p a
 
 end leanSphincs.QuantumGame.Choice

@@ -1,6 +1,6 @@
 module
 
-public import Proof.MultiUser.Cover.Game
+public import Proof.MultiUser.Cover.Potential
 
 @[expose] public section
 
@@ -121,17 +121,6 @@ theorem average_maxFraction_eq_coverMax (place : Fin N → Fin (2 ^ b) → Fin (
 
 variable [SampleableType (Fin (2 ^ b) × S)] [SampleableType (Fin (2 ^ h) × S)] [Nonempty S]
 
-/-- **The cover game of `N` keys.** With `q` tries and at most `r` signatures per key, a try is
-covered with probability at most `q · coverMax`. -/
-theorem probEvent_won_le_coverMax (place : Fin N → Fin (2 ^ b) → Fin (2 ^ h))
-    (hplace : ∀ u, Function.Injective (place u)) (hnil : ∀ s, ¬ covers [] s)
-    (hmono : ∀ L L' s, L ⊆ L' → covers L s → covers L' s) {α : Type} (q : ℕ)
-    (adversary : OracleComp (unifSpec + spec N (Fin (2 ^ b) × S) (Fin (2 ^ h) × S)) α) :
-    Pr{let z ← (simulateQ (adversaryImpl r) adversary).run ⟨fun _ => [], [], q⟩}[
-        Won (DigestCovered (h := h) covers) (placeDigest place) z.2] ≤
-      q * coverMax covers h b N r := by
-  rw [← average_maxFraction_eq_coverMax covers place hplace hnil]
-  exact probEvent_won_le _ _ (digestCovered_mono covers hmono) q r adversary
 
 end leanSphincs.MultiUser.Cover
 

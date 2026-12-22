@@ -1,7 +1,7 @@
 module
 
-public import Proof.Qrom.Assembly.WindowCut
-public import Proof.Quantum.Stopped.Instrument
+public import Proof.Quantum.StaticWave.Project
+public import Proof.Quantum.Stopped.RecordFresh
 
 @[expose] public section
 
@@ -17,7 +17,7 @@ weights by `pay`, which composes along `bind`.
 
 namespace leanSphincs.QuantumGame.Qrom.Assembly.Trial
 
-open Matrix IPFunctor Stopped StaticWave GraphSigner _root_.Quantum _root_.Quantum.Sponge
+open Matrix IPFunctor Stopped StaticWave _root_.Quantum _root_.Quantum.Sponge
   _root_.Quantum.QuantumRuntime _root_.Quantum.Xmss.Assembly _root_.Quantum.Xmss.Hybrid
 open scoped ENNReal Kronecker
 
@@ -165,28 +165,6 @@ theorem fresh_conj_readH {z z' : Z} (hz : z' ≠ z) (upd : M → Option X → M)
     rw [hwReadKraus_readH, kroneckerMap_apply] at hK
     exact freshH_of_readKrausH hz upd r (right_ne_zero_of_mul hK) hm
 
-/-- Support where `z` is fresh, moved to the port side of a call, is the projector fixed point
-`Instrument.Free`. -/
-theorem free_of_fresh {E : Type} [Fintype E] [DecidableEq E] {z : Z}
-    {σ : Matrix ((Unit × HwReg X Z M) × E) ((Unit × HwReg X Z M) × E) ℂ}
-    (h : QuerySupportedOn (fun a : (Unit × HwReg X Z M) × E ↦ a.1.2) {s | FreshH z s} σ) :
-    Instrument.Free z σ := by
-  have hd : (1 : Matrix Unit Unit ℂ) ⊗ₖ freshProj (X := X) (M := M) z =
-      diagonal fun a : Unit × HwReg X Z M ↦ if FreshH z a.2 then 1 else 0 := by
-    ext ⟨⟨⟩, s⟩ ⟨⟨⟩, t⟩
-    rw [kroneckerMap_apply, Matrix.one_apply_eq, one_mul, freshProj, diagonal_apply,
-      diagonal_apply]
-    by_cases hst : s = t
-    · subst hst; simp
-    · rw [ite_eq_right hst, ite_eq_right fun h ↦ hst (Prod.mk.inj h).2]
-  have key := QuerySupportedOn.amplify_conj_diagonal_eq_self (R := E)
-    (q := fun a : Unit × HwReg X Z M ↦ a.2) (S := {s | FreshH z s})
-    (d := fun a : Unit × HwReg X Z M ↦ if FreshH z a.2 then 1 else 0)
-    (fun a ha ↦ ite_eq_left ha) h
-  unfold Instrument.Free
-  rw [hd]
-  exact key
-
 end fresh
 
 /-! ## The ports of the comparison runtime -/
@@ -197,16 +175,6 @@ variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
   [AddCommGroup X] [AddCommGroup Z] [Nonempty X] [Nonempty Z]
   {S : Type} [Fintype S] [DecidableEq S] {M : Type} [Fintype M] [DecidableEq M]
   (m₀ : Finset S × M)
-
-/-- The relabelled input of a call. -/
-theorem fresh_queryEquivIn {B E : QReg} {z : Z} (ℓ : B ≃ Unit × E)
-    {ρ : Matrix (B × HwReg X Z (Finset S × M)) (B × HwReg X Z (Finset S × M)) ℂ}
-    (h : Fresh z ρ) :
-    Instrument.Free z ((SubInstrument.relabel (queryEquivIn ℓ (HwReg X Z (Finset S × M)))).branch
-      () ρ) := by
-  refine free_of_fresh ((h.branch_relabel (queryEquivIn ℓ _)).imp fun m hm ↦ ?_)
-  obtain ⟨y, rfl⟩ := (queryEquivIn ℓ (HwReg X Z (Finset S × M))).surjective m
-  rwa [Function.comp_apply, Equiv.symm_apply_apply] at hm
 
 variable {B E : QReg}
 
@@ -228,45 +196,6 @@ theorem ofReal_inv_card_mul (t : ℂ) :
 abbrev readPort (z : Z) (upd : Finset S × M → Option X → Finset S × M) :
     (recHwSpec X Z S M).Port :=
   .inl (.inl (.inr (.readH z upd)))
-
-/-- **Exact uniform read on a fresh cell**, summed over the memory outcome. -/
-theorem sum_wt_read (z : Z) (upd : Finset S × M → Option X → Finset S × M) (x : X)
-    (ℓ : B ≃ (recHwSpec X Z S M).In (readPort z upd) × E)
-    (ρ : SubState (B × (runtimeR (X := X) (Z := Z) m₀).D)) (hρ : Fresh z ρ.matrix) :
-    ∑ m : Finset S × M, Cut.wt (((runtimeR (X := X) (Z := Z) m₀).queryStep (readPort z upd)
-      E ℓ).post ρ (some x, m)) = (Fintype.card X : ℝ≥0∞)⁻¹ * Cut.wt ρ := by
-  have hσ := fresh_queryEquivIn ℓ hρ
-  let σ' : Matrix ((Unit × HwReg X Z (Finset S × M)) × E) ((Unit × HwReg X Z (Finset S × M)) × E) ℂ :=
-    (SubInstrument.relabel (queryEquivIn ℓ (HwReg X Z (Finset S × M)))).branch () ρ.matrix
-  have hs : ∑ m : Finset S × M, freshMemProj (X := X) z m = freshProj z := by
-    ext i j
-    by_cases hij : i = j
-    · subst j; simp [freshMemProj, freshProj, Matrix.sum_apply, ite_and]
-    · simp [freshMemProj, freshProj, Matrix.sum_apply, diagonal_apply_ne _ hij]
-  have hsum : ∑ m : Finset S × M, (((runtimeR (X := X) (Z := Z) m₀).queryStep (readPort z upd)
-      E ℓ).post ρ (some x, m)).matrix.trace = (Fintype.card X : ℂ)⁻¹ * ρ.matrix.trace := by
-    calc _ = ∑ m : Finset S × M, (Fintype.card X : ℂ)⁻¹ *
-          ((((1 : Matrix Unit Unit ℂ) ⊗ₖ freshMemProj (X := X) z m) ⊗ₖ (1 : Matrix E E ℂ)) *
-            σ').trace :=
-          Finset.sum_congr rfl fun m _ ↦
-            trace_queryStep_readH_fresh (hwEmpty X Z) m₀ recStep z upd x m E ℓ ρ.matrix hσ
-      _ = (Fintype.card X : ℂ)⁻¹ * σ'.trace := by
-          rw [← Finset.mul_sum, ← trace_sum, ← Matrix.sum_mul, sum_kronecker_left,
-            sum_kronecker_right, hs, Instrument.trace_free (ρ := σ') hσ]
-      _ = _ := congrArg _ (SubInstrument.trace_relabel_branch_apply _ ρ.matrix)
-  rw [sum_wt, hsum, ofReal_inv_card_mul]
-  rfl
-
-/-- A read of a fresh cell never returns `none`. -/
-theorem wt_read_none (z : Z) (upd : Finset S × M → Option X → Finset S × M) (m : Finset S × M)
-    (ℓ : B ≃ (recHwSpec X Z S M).In (readPort z upd) × E)
-    (ρ : SubState (B × (runtimeR (X := X) (Z := Z) m₀).D)) (hρ : Fresh z ρ.matrix) :
-    Cut.wt (((runtimeR (X := X) (Z := Z) m₀).queryStep (readPort z upd) E ℓ).post ρ
-      (none, m)) = 0 := by
-  have h := trace_queryStep_readH_none_fresh (hwEmpty X Z) m₀ recStep z upd m E ℓ ρ.matrix
-    (fresh_queryEquivIn ℓ hρ)
-  unfold Cut.wt
-  exact (congrArg (fun t : ℂ ↦ ENNReal.ofReal t.re) h).trans (by simp)
 
 /-- A read of `h` at `z` keeps every other fresh cell fresh. -/
 theorem fresh_read {z z' : Z} (hz : z' ≠ z) (upd : Finset S × M → Option X → Finset S × M)

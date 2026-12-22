@@ -38,11 +38,6 @@ theorem mass_subset {C : Set (Reg X Z S M)} (h : B ⊆ C) : mass B ρ ≤ mass C
   rw [mass_diag, mass_diag]
   exact diagMass_mono (Set.preimage_mono (f := Prod.snd) h) ρ.matrix
 
-theorem mass_retain (G : Set (A × Reg X Z S M)) : mass B (retain G ρ) ≤ mass B ρ := by
-  rw [mass_diag, mass_diag, diagMass, diagMass]
-  refine Finset.sum_le_sum fun a _ ↦ ?_
-  by_cases ha : a ∈ G <;> simp [Set.indicator, retain, MatrixMap.conj_apply,
-    setProj, diagonal_mul, mul_diagonal, ha]
 
 variable [Fintype V] [Nonempty V]
 
@@ -51,9 +46,6 @@ theorem predicted_zero (C : Multiset V → Set (Reg X Z S M)) (d : Multiset V) (
   refine (avg_congr (g := fun _ : Fin n → V ↦ 0) ?_).trans (avg_const _)
   exact fun _ ↦ mass_off _ ρ (fun a ha ↦ h a ha _)
 
-theorem predicted_drop (C : Multiset V → Set (Reg X Z S M)) (d : Multiset V) (n : ℕ)
-    (G : Set (A × Reg X Z S M)) : predicted C d n (retain G ρ) ≤ predicted C d n ρ :=
-  avg_mono fun _ ↦ mass_retain _ ρ G
 
 theorem predicted_current {C : Multiset V → Set (Reg X Z S M)} (hC : ∀ d d', d ≤ d' → C d ⊆ C d')
     (d : Multiset V) (n : ℕ) : mass (C d) ρ ≤ predicted C d n ρ :=

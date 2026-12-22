@@ -1,6 +1,8 @@
 module
 
 public import Proof.Qrpm.Assembly.ShadowClose
+public import Proof.Qrpm.Assembly.BookEntry
+public import Proof.Qrpm.Assembly.JudgePaid
 public import Proof.Qrpm.Parallel.Ledger
 public import Proof.Qrpm.Parallel.SparseDef
 

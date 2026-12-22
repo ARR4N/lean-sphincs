@@ -1,6 +1,6 @@
 module
 
-public import Proof.Quantum.Sponge.Bound
+public import Proof.Quantum.Sponge.Outputs
 
 @[expose] public section
 
@@ -42,16 +42,6 @@ theorem TargetBad.mono (hE : ExtendsAll D D') (hD' : D' ∈ TargetBad π out tgt
     D ∈ TargetBad π out tgt :=
   hD'.imp (fun hb hg ↦ hb (hg.of_extendsAll hE)) fun ⟨t, y, ht, hr⟩ ↦ ⟨t, y, ht, hr.mono hE⟩
 
-theorem upClosed_targetBad [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z] :
-    UpClosed (TargetBad π out tgt) where
-  h D hD _ u hz := TargetBad.mono (extendsAll_update_h D hz u) hD
-  k D hD _ u hx := TargetBad.mono (extendsAll_update_k D hx u) hD
-  k' D hD _ u hx := TargetBad.mono (extendsAll_update_k' D hx u) hD
-
-theorem not_mem_targetBad_emptyDbs : (emptyDbs : Dbs X Z) ∉ TargetBad π out tgt := by
-  rintro (h | ⟨t, y, -, z, xi, w, -, hw, -⟩)
-  · exact h good_emptyDbs
-  · exact absurd hw (by simp [emptyDbs, Database.empty])
 
 /-! ## Per-port flip counts -/
 
@@ -120,24 +110,6 @@ theorem card_targetBad_updateK'_le (hπ : PermGood π G) (hD : D ∉ TargetBad �
       fun _ hy ↦ updateK'_tails hG hx' hy).trans
         (card_badCompleteOutK'_le hG hπ x' hk hk')).trans (Nat.add_le_add_left hh _))
   exact Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hy).2⟩
-
-open scoped Classical in
-/-- The fresh-cell bound of `TargetBad`: the rates of `preimageRateBound`. -/
-theorem freshBound_targetBad (hπ : PermGood π G)
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (T : ℕ) :
-    FreshBound (TargetBad π out tgt) T (preimageRateBound (X := X) (Z := Z) T G F) where
-  h D hD _ _ _ z hz := by
-    refine le_trans ?_ (le_max_left _ _)
-    gcongr
-    exact_mod_cast card_targetBad_updateH_le hF hD hz
-  k D hD _ hk hk' x hx := by
-    refine le_trans ?_ ((le_max_left _ _).trans (le_max_right _ _))
-    gcongr
-    exact_mod_cast card_targetBad_updateK_le hπ hD hk.le hk'.le hx
-  k' D hD hh hk hk' x hx := by
-    refine le_trans ?_ ((le_max_right _ _).trans (le_max_right _ _))
-    gcongr
-    exact_mod_cast card_targetBad_updateK'_le hπ hD hh.le hk.le hk'.le hx
 
 end Ports
 

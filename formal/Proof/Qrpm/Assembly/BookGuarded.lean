@@ -86,19 +86,5 @@ theorem window_of_guardedWith {a γ₁ γ₂ : ℝ≥0∞} (hmiss : MissesAt π 
   have hr := h hp m w j L q s n ρ G hn hg hf (window_off π p P T y f t m w (j := j) hs hf hw) hG
   exact hc.trans ((add_le_add hr le_rfl).trans (absorbWith hab s _ _ _ _))
 
-/-- The inductive estimate for the guarded branches of the scalar account. -/
-def GuardedRule : Prop :=
-  letI := p.params
-  GuardedRuleWith π p P T y f t us m₀ (bad π p P T y f t)
-    (fun d ↦ 6 * Event.qrpmRate (2^79 + (2^79 - 1)) d) (2^12) (2^72) id readAllowance
-
-theorem window_of_guarded (h : GuardedRule π p P T y f t us m₀) :
-    WindowRule π p P T y f t us m₀ := by
-  have hb : limit p ≤ 2^20 := by cases p <;> simp [limit]
-  have hn : (limit p : ℝ≥0∞) ≤ 2^20 := by exact_mod_cast hb
-  refine window_of_guardedWith π p P T y f t us m₀ _ _ _ _ _
-    (fun hp _ m _ ↦ misses π p P T y f t I₀ (Trial.dinp p P T y f m) hp.thin le_rfl _) ?_ h
-  exact (add_le_add (mul_le_mul' hn le_rfl) (mul_le_mul' hn guards_small)).trans
-    (by unfold readAllowance; ennreal_num)
 
 end leanSphincs.QuantumGame.Qrpm.Book

@@ -41,22 +41,9 @@ namespace leanSphincs.QuantumGame
 open QuantumBridge Spec
 open scoped ENNReal
 
-noncomputable def romWin (p : Profile) (a : Adversary (romReg Address)) : ℝ≥0∞ :=
-  romAt address p a
-
-noncomputable def romWinWithin (p : Profile) (q s : ℕ) (a : Adversary (romReg Address)) : ℝ≥0∞ :=
-  romAtWithin address p q s a
 
 namespace Choice
 
-/-- The finite-address QROM game with coherently chosen port. -/
-noncomputable def romChoiceWin (p : Profile) (a : Adversary (fun _ : Unit ↦ romChoiceReg Address)) :
-    ℝ≥0∞ :=
-  romChoiceAt address p a
-
-noncomputable def romChoiceWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary (fun _ : Unit ↦ romChoiceReg Address)) : ℝ≥0∞ :=
-  romChoiceAtWithin address p q s a
 
 end Choice
 
@@ -64,19 +51,6 @@ namespace Parallel
 
 variable {P : ℕ}
 
-noncomputable def romWin (p : Profile) (a : Adversary P (romReg Address)) : ℝ≥0∞ :=
-  romAt address p a
-
-noncomputable def romChoiceWin (p : Profile) (a : Adversary P (choiceReg Address)) : ℝ≥0∞ :=
-  romChoiceAt address p a
-
-noncomputable def romWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary P (romReg Address)) : ℝ≥0∞ :=
-  romAtWithin address p q s a
-
-noncomputable def romChoiceWinWithin (p : Profile) (q s : ℕ)
-    (a : Adversary P (choiceReg Address)) : ℝ≥0∞ :=
-  romChoiceAtWithin address p q s a
 
 end Parallel
 

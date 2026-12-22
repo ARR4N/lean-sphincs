@@ -4,7 +4,7 @@ public import Proof.Quantum.Multi.Award
 public import Proof.Quantum.Multi.Backward
 public import Proof.Quantum.Multi.Serial
 public import Proof.Quantum.Parallel.Backward
-public import Proof.Qrom.Multi.Regroup
+public import Proof.Quantum.StaticWave.Reserve
 
 @[expose] public section
 
@@ -166,38 +166,6 @@ theorem value_unfolds (hW : MeasurableSet W) (P : ℕ) :
     cases c.2 (u, m) <;> rfl
   payoff x c := keyed_payoff ports R v sg suffix G hW _ c.2
 
-/-! ## Regrouping -/
-
-section regroup
-
-open Qrom.Parallel (move)
-
-variable {W} (hW : MeasurableSet W) {P : ℕ}
-include hW
-
-/-- A move and its inverse leave the value unchanged. -/
-theorem value_move {A B : QReg} (a : A ≃ B)
-    (y : SourceTree n (Parallel.reg P (wires ports X Z)) (QuantumComp₂.Leaf U (Forgery n)) A)
-    (c : Ctx n) (σ : SubState (A × R.D)) :
-    value ports R v sg suffix W G P (move a (move a.symm y)) c σ =
-      value ports R v sg suffix W G P y c σ := by
-  have pay := (value_unfolds ports R v sg suffix G hW P).payoff y c
-  have hb := Cut.Payoff.bind_sum ((SubInstrument.relabel a).frame R.D)
-    (fun _ ↦ (SubInstrument.relabel a.symm).frame R.D) (fun _ ↦ value ports R v sg suffix W G P y c)
-    (fun _ ↦ pay) σ
-  have he : (a.prodCongr (Equiv.refl R.D)).trans (a.symm.prodCongr (Equiv.refl R.D)) =
-      Equiv.refl _ := Equiv.ext fun _ ↦ by simp
-  have hp : DSubInstrument.bind ((SubInstrument.relabel a).frame R.D)
-      (fun _ ↦ (SubInstrument.relabel a.symm).frame R.D) = SubInstrument.pure () := by
-    change SubInstrument.bind _ _ = _
-    rw [SubInstrument.frame_relabel, SubInstrument.frame_relabel,
-      SubInstrument.relabel_bind_relabel, he, SubInstrument.relabel_refl]
-  rw [hp, tsum_fintype, Fintype.sum_unique] at hb
-  refine hb.symm.trans (congrArg _ (SubState.ext ?_))
-  erw [DSubInstrument.matrix_post, SubInstrument.branch_pure_self]
-  rfl
-
-end regroup
 /-! ## The serial adversary -/
 
 /-- The keyed pruned game of the logged serial expansion is the source valuation at the empty
@@ -216,32 +184,6 @@ variable {W} (hW : MeasurableSet W) {P : ℕ} (R : QuantumRuntime (recHwSpec X Z
   (G : ∀ A : QReg, Keyed.Key n → Word → Set (A × R.D))
 include hW
 
-/-- **The regrouping moves cancel in the value.** -/
-theorem value_regroupT {A : QReg} (x : QComp (wspec n X Z P) A U (Forgery n)) (c : Ctx n)
-    (ρ : SubState (A × R.D)) :
-    value (fun _ : Unit ↦ .h) R v sg suffix W G P (regroupT x) c ρ =
-      value (fun _ : Unit ↦ .h) R v sg suffix W G P x c ρ := by
-  have hv := value_unfolds (fun _ : Unit ↦ .h) R v sg suffix G hW P
-  induction x using IFreeM.inductionOn generalizing c with
-  | pure A a => rfl
-  | liftBind A cmd k ih =>
-    rcases cmd with ⟨o⟩ | ⟨i, E, e⟩
-    · exact tsum_congr fun b ↦ ih (ULift.up b) c _
-    cases i with
-    | direct i =>
-      exact (hv.direct i E e _ c ρ).trans ((value_move _ R v sg suffix G hW _ _ c _).trans
-        ((ih (ULift.up ()) c _).trans (hv.direct i E e k c ρ).symm))
-    | sign u m =>
-      exact (hv.sign u m E e _ c ρ).trans ((congrArg (keyedIss R v sg G u m E e c ρ)
-        (funext fun c' ↦ funext fun r ↦ funext fun τ ↦ ih (ULift.up r) c' τ)).trans
-        (hv.sign u m E e k c ρ).symm)
-
-/-- **The regrouped serial adversary has the pruned value of the source adversary.** -/
-theorem pruned_serial_regroup (b : Adversary n P (Parallel.wiresOf Z X)) (pk : Fin n → PK)
-    (t : Keyed.Memo (Keyed.Key n)) (ρ : SubState (U × R.D)) :
-    Keyed.pruned (fun _ : Unit ↦ .h) R v sg suffix W G (logged (serial P (regroup b) pk)) t ρ =
-      value (fun _ : Unit ↦ .h) R v sg suffix W G P (b pk) ([], t) ρ :=
-  value_regroupT v hW R sg suffix G (b pk) ([], t) ρ
 
 end hport
 

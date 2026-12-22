@@ -1,7 +1,7 @@
 module
 
 public import Proof.Quantum.Hybrid.Grade.RecordLaw
-public import Proof.Quantum.Stopped.PortStep
+public import Proof.Quantum.Stopped.PortRead
 
 @[expose] public section
 
@@ -91,13 +91,5 @@ theorem runtime1_eq_of_reads [Fintype S] [DecidableEq S] [AddCommGroup X] [AddCo
   exact (evalDistMap_runtime1R_eq L m₀ h ρ _).trans
     (evalDistMap_runtime1_eq_spongeHardwiredReadRuntime L () (dropsTo_liftReadProg L y) ρ _)
 
-/-- Exact request erasure including the cache-hit and failed-signature branches. -/
-theorem Engine.request_erases {V : Type} (v : (s : S) → D s) (e : Engine Z X V)
-    (B : QReg) (s : History Z X V) (m : Req) (b : Base) :
-    ReadsRel good v (e.requestQ (M := M) B s m b) (e.requestQ B s m b) := by
-  unfold requestQ
-  cases s.cache m with
-  | some => exact readsRel_pure v _
-  | none => exact (grind_erases v keepUpd _ _ _).map _
 
 end leanSphincs.QuantumGame.Stopped

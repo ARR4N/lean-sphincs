@@ -1,7 +1,6 @@
 module
 
 public import Proof.Quantum.Sponge.PermTail
-public import Proof.Quantum.Sponge.Bound
 public import Mathlib.Data.Nat.Choose.Bounds
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Data.Fintype.BigOperators
@@ -98,19 +97,6 @@ theorem rateK'_le {G : ℕ} (hG : 2 ≤ G) (T : ℕ) :
     (T + 1) + T * ((T + 1) * T + T + 1) * G + T * T * G + T ≤ 3 * G * (T + 1) ^ 3 := by
   nlinarith [Nat.zero_le (G * T * T * T), Nat.zero_le (G * T * T), Nat.mul_le_mul hG (le_refl T)]
 
-/-- For `G ≥ 2`, the collision per-port fraction is at most `max (T F / |X|) (3 G (T+1)³ / |Z|)`. -/
-theorem collisionRateBound_le_cube {G : ℕ} (hG : 2 ≤ G) (T F : ℕ) :
-    collisionRateBound (X := X) (Z := Z) T G F ≤
-      max ((T * F : ℕ) / Fintype.card X : ℝ≥0∞) ((3 * G * (T + 1) ^ 3 : ℕ) / Fintype.card Z) :=
-  max_le_max le_rfl (max_le (ENNReal.div_le_div_right (by exact_mod_cast rateK_le T G) _)
-    (ENNReal.div_le_div_right (by exact_mod_cast rateK'_le hG T) _))
-
-/-- For `G ≥ 2`, the preimage per-port fraction is at most `max (F / |X|) (3 G (T+1)³ / |Z|)`. -/
-theorem preimageRateBound_le_cube {G : ℕ} (hG : 2 ≤ G) (T F : ℕ) :
-    preimageRateBound (X := X) (Z := Z) T G F ≤
-      max ((F : ℕ) / Fintype.card X : ℝ≥0∞) ((3 * G * (T + 1) ^ 3 : ℕ) / Fintype.card Z) :=
-  max_le_max le_rfl (max_le (ENNReal.div_le_div_right (by exact_mod_cast rateK_le T G) _)
-    (ENNReal.div_le_div_right (by exact_mod_cast rateK'_le hG T) _))
 
 /-! ## Event weights at Keccak-256 sizes -/
 
@@ -143,109 +129,8 @@ theorem capacity_term_le {k T b m e : ℕ} (hT : T ≤ 2 ^ k) (he : 5 * k + 12 +
     _ ≤ 2 ^ (m + e) := Nat.pow_le_pow_right (by norm_num) (by omega)
     _ = 2 ^ m * 2 ^ e := pow_add _ _ _
 
-/-- **Collision weight at Keccak-256 sizes.** For `T ≤ 2^k` with `k ≤ 123`, the event weight
-`6 T² ε` of `CollisionBad` with `G = 18` and fibers of `2^832` points is at most `2^(3k) / 2^253`:
-the truncated-output term `6 T³ / 2^256` dominates. -/
-theorem keccak_collision_weight_le (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {k T : ℕ} (hk : k ≤ 123) (hT : T ≤ 2 ^ k) :
-    6 * (T : ℝ≥0∞) ^ 2 * collisionRateBound (X := X) (Z := Z) T 18 (2 ^ 832) ≤
-      2 ^ (3 * k) / 2 ^ 253 := by
-  calc 6 * (T : ℝ≥0∞) ^ 2 * collisionRateBound (X := X) (Z := Z) T 18 (2 ^ 832)
-      ≤ ((6 * T ^ 2 : ℕ) : ℝ≥0∞) * max ((T * 2 ^ 832 : ℕ) / Fintype.card X : ℝ≥0∞)
-          ((3 * 18 * (T + 1) ^ 3 : ℕ) / Fintype.card Z) := by
-        rw [show (6 : ℝ≥0∞) * T ^ 2 = ((6 * T ^ 2 : ℕ) : ℝ≥0∞) by norm_cast]
-        gcongr
-        exact collisionRateBound_le_cube (by norm_num) T _
-    _ ≤ _ := by
-        rw [mul_max_of_nonneg _ _ (by positivity), hX, hZ]
-        have hp : (2 : ℝ≥0∞) ^ (3 * k) / 2 ^ 253 = ((2 ^ (3 * k) : ℕ) : ℝ≥0∞) / (2 ^ 253 : ℕ) := by
-          norm_cast
-        rw [hp]
-        exact max_le (natCast_mul_div_le_natCast_div (by positivity) (rate_term_le hT rfl))
-          (natCast_mul_div_le_natCast_div (by positivity) (capacity_term_le hT (by omega)))
-
-/-- **Preimage weight at Keccak-256 sizes.** For `T ≤ 2^k` with `k ≤ 82`, the event weight
-`6 T² ε` of `PreimageBad` with `G = 18` and fibers of `2^832` points is at most `2^(2k) / 2^253`:
-the output term `6 T² / 2^256` dominates. -/
-theorem keccak_preimage_weight_le (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {k T : ℕ} (hk : k ≤ 82) (hT : T ≤ 2 ^ k) :
-    6 * (T : ℝ≥0∞) ^ 2 * preimageRateBound (X := X) (Z := Z) T 18 (2 ^ 832) ≤
-      2 ^ (2 * k) / 2 ^ 253 := by
-  calc 6 * (T : ℝ≥0∞) ^ 2 * preimageRateBound (X := X) (Z := Z) T 18 (2 ^ 832)
-      ≤ ((6 * T ^ 2 : ℕ) : ℝ≥0∞) * max ((2 ^ 832 : ℕ) / Fintype.card X : ℝ≥0∞)
-          ((3 * 18 * (T + 1) ^ 3 : ℕ) / Fintype.card Z) := by
-        rw [show (6 : ℝ≥0∞) * T ^ 2 = ((6 * T ^ 2 : ℕ) : ℝ≥0∞) by norm_cast]
-        gcongr
-        exact preimageRateBound_le_cube (by norm_num) T (2 ^ 832)
-    _ ≤ _ := by
-        rw [mul_max_of_nonneg _ _ (by positivity), hX, hZ]
-        have hp : (2 : ℝ≥0∞) ^ (2 * k) / 2 ^ 253 = ((2 ^ (2 * k) : ℕ) : ℝ≥0∞) / (2 ^ 253 : ℕ) := by
-          norm_cast
-        rw [hp]
-        exact max_le (natCast_mul_div_le_natCast_div (by positivity) (output_term_le hT rfl))
-          (natCast_mul_div_le_natCast_div (by positivity) (capacity_term_le hT (by omega)))
-
-/-- `T ≤ 2^63` calls find a Keccak-256 collision (or a bad database) with weight at most
-`2^-64`. -/
-theorem keccak_collision_weight_le_two_pow_63 (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {T : ℕ} (hT : T ≤ 2 ^ 63) :
-    6 * (T : ℝ≥0∞) ^ 2 * collisionRateBound (X := X) (Z := Z) T 18 (2 ^ 832) ≤ (2 ^ 64)⁻¹ := by
-  refine (keccak_collision_weight_le hX hZ (by norm_num) hT).trans ?_
-  have := natCast_div_le_natCast_div (n := 2 ^ (3 * 63)) (m := 2 ^ 253) (p := 1) (q := 2 ^ 64)
-    (by positivity) (by norm_num)
-  rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, Nat.cast_one, Nat.cast_ofNat, one_div] at this
-  exact this
-
-/-- `T ≤ 2^64` calls find a Keccak-256 preimage (or a bad database) with weight at most
-`2^-125`. -/
-theorem keccak_preimage_weight_le_two_pow_64 (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {T : ℕ} (hT : T ≤ 2 ^ 64) :
-    6 * (T : ℝ≥0∞) ^ 2 * preimageRateBound (X := X) (Z := Z) T 18 (2 ^ 832) ≤ (2 ^ 125)⁻¹ := by
-  refine (keccak_preimage_weight_le hX hZ (by norm_num) hT).trans ?_
-  have := natCast_div_le_natCast_div (n := 2 ^ (2 * 64)) (m := 2 ^ 253) (p := 1) (q := 2 ^ 125)
-    (by positivity) (by norm_num)
-  rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, Nat.cast_one, Nat.cast_ofNat, one_div] at this
-  exact this
 
 end Rates
-
-/-! ## End-to-end event bounds -/
-
-section Event
-
-variable {X Z Y : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
-  [AddCommGroup X] [AddCommGroup Z] {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
-
-open scoped Classical in
-/-- A program of `T ≤ 2^k` calls (`k ≤ 123`) to the compressed `h`, `k`, `k'` of Keccak-256 sizes,
-for a permutation `π` with `PermGood π 18`, ends with its database bad or holding a collision of
-`out` with weight at most `2^(3k) / 2^253`. -/
-theorem keccak_eventWeight_collisionBad_le [DecidableEq Y] (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {π : Equiv.Perm (X × Z)} (hπ : PermGood π 18) {out : X → Y}
-    (hF : ∀ y, #(univ.filter fun x ↦ out x = y) ≤ 2 ^ 832) {k T : ℕ} (hk : k ≤ 123)
-    (hT : T ≤ 2 ^ k) (I : L.Interp) (x : QuantumComp L (spongeSpec X Z) W A)
-    (hx : x.IsTotalQueryBound T) (ρ : SubState A) :
-    (spongeCompressedRuntime X Z).eventWeight I (dbsProjector (CollisionBad π out)) x
-        (ρ.matrix ⊗ₖ (spongeCompressedRuntime X Z).init.matrix) ≤ 2 ^ (3 * k) / 2 ^ 253 :=
-  (eventWeight_spongeCompressedRuntime_le _ upClosed_collisionBad not_mem_collisionBad_emptyDbs
-    (freshBound_collisionBad hπ hF T) I x hx ρ).trans (keccak_collision_weight_le hX hZ hk hT)
-
-open scoped Classical in
-/-- A program of `T ≤ 2^k` calls (`k ≤ 82`) to the compressed `h`, `k`, `k'` of Keccak-256 sizes,
-for a permutation `π` with `PermGood π 18`, ends with its database bad or holding a path to `y0`
-with weight at most `2^(2k) / 2^253`. -/
-theorem keccak_eventWeight_preimageBad_le (hX : Fintype.card X = 2 ^ 1088)
-    (hZ : Fintype.card Z = 2 ^ 512) {π : Equiv.Perm (X × Z)} (hπ : PermGood π 18) {out : X → Y}
-    (hF : ∀ y, #(univ.filter fun x ↦ out x = y) ≤ 2 ^ 832) (y0 : Y) {k T : ℕ} (hk : k ≤ 82)
-    (hT : T ≤ 2 ^ k) (I : L.Interp) (x : QuantumComp L (spongeSpec X Z) W A)
-    (hx : x.IsTotalQueryBound T) (ρ : SubState A) :
-    (spongeCompressedRuntime X Z).eventWeight I (dbsProjector (PreimageBad π out y0)) x
-        (ρ.matrix ⊗ₖ (spongeCompressedRuntime X Z).init.matrix) ≤ 2 ^ (2 * k) / 2 ^ 253 :=
-  (eventWeight_spongeCompressedRuntime_le _ (upClosed_preimageBad y0)
-    (not_mem_preimageBad_emptyDbs y0) (freshBound_preimageBad hπ hF y0 T) I x hx ρ).trans
-    (keccak_preimage_weight_le hX hZ hk hT)
-
-end Event
 
 /-! ## Concrete Keccak-256 types -/
 
@@ -275,45 +160,6 @@ theorem keccak256_prob_not_permGood :
     (#(univ.filter fun π : Equiv.Perm (KeccakRate × KeccakCapacity) ↦ ¬PermGood π 18) : ℝ) /
         Fintype.card (Equiv.Perm (KeccakRate × KeccakCapacity)) ≤ 1 / 2 ^ 777 :=
   prob_not_permGood_keccak card_keccakRate card_keccakCapacity
-
-section Concrete
-
-variable {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
-
-open scoped Classical in
-/-- **Keccak-256 collisions.** A program of `T ≤ 2^63` calls, for `π` with `PermGood π 18`, ends
-with its compressed database bad or holding a collision of the 256-bit output with weight at most
-`2^-64`. -/
-theorem keccak256_eventWeight_collisionBad_le {π : Equiv.Perm (KeccakRate × KeccakCapacity)}
-    (hπ : PermGood π 18) {T : ℕ} (hT : T ≤ 2 ^ 63) (I : L.Interp)
-    (x : QuantumComp L (spongeSpec KeccakRate KeccakCapacity) W A) (hx : x.IsTotalQueryBound T)
-    (ρ : SubState A) :
-    (spongeCompressedRuntime KeccakRate KeccakCapacity).eventWeight I
-        (dbsProjector (CollisionBad π keccakOut)) x
-        (ρ.matrix ⊗ₖ (spongeCompressedRuntime KeccakRate KeccakCapacity).init.matrix) ≤
-      (2 ^ 64)⁻¹ :=
-  (eventWeight_spongeCompressedRuntime_le _ upClosed_collisionBad not_mem_collisionBad_emptyDbs
-    (freshBound_collisionBad hπ (fun y ↦ (card_keccakOut_fiber y).le) T) I x hx ρ).trans
-    (keccak_collision_weight_le_two_pow_63 card_keccakRate card_keccakCapacity hT)
-
-open scoped Classical in
-/-- **Keccak-256 preimages.** A program of `T ≤ 2^64` calls, for `π` with `PermGood π 18`, ends
-with its compressed database bad or holding a path to `y0` with weight at most `2^-125`. -/
-theorem keccak256_eventWeight_preimageBad_le {π : Equiv.Perm (KeccakRate × KeccakCapacity)}
-    (hπ : PermGood π 18) (y0 : Fin 256 → ZMod 2) {T : ℕ} (hT : T ≤ 2 ^ 64) (I : L.Interp)
-    (x : QuantumComp L (spongeSpec KeccakRate KeccakCapacity) W A) (hx : x.IsTotalQueryBound T)
-    (ρ : SubState A) :
-    (spongeCompressedRuntime KeccakRate KeccakCapacity).eventWeight I
-        (dbsProjector (PreimageBad π keccakOut y0)) x
-        (ρ.matrix ⊗ₖ (spongeCompressedRuntime KeccakRate KeccakCapacity).init.matrix) ≤
-      (2 ^ 125)⁻¹ :=
-  (eventWeight_spongeCompressedRuntime_le _ (upClosed_preimageBad y0)
-    (not_mem_preimageBad_emptyDbs y0)
-    (freshBound_preimageBad hπ (fun y ↦ by convert (card_keccakOut_fiber y).le) y0 T) I x hx
-    ρ).trans
-    (keccak_preimage_weight_le_two_pow_64 card_keccakRate card_keccakCapacity hT)
-
-end Concrete
 
 end Quantum.Sponge
 

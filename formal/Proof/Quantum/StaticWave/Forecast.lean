@@ -2,7 +2,6 @@ module
 
 public import Proof.Quantum.StaticWave.Reserve
 public import Proof.Quantum.Stopped.ViewStream
-public import Proof.Quantum.Curves.Rates
 
 @[expose] public section
 

@@ -1,7 +1,8 @@
 module
 
 public import Proof.Quantum.Sponge.Simulate
-public import Proof.Quantum.Sponge.Reads.Log
+public import Proof.Quantum.Sponge.Assembly.Prep
+public import Proof.Quantum.Sponge.Reads
 public import Proof.Quantum.Sponge.Oracle
 public import Proof.Quantum.Sponge.Keccak
 
@@ -446,93 +447,9 @@ theorem isQueryBoundP_pairReads (mm : List X × List X) (i : SpongePort) :
 
 variable (t : (Z → X) × (X → Z) × (X → Z))
 
-theorem logRun_evalRoundM (s : X × Z) (b : X) :
-    (logRun (spongeAns t) (evalRoundM π readHQ readKQ readK'Q s b)).1 =
-        absorbStep (spongePerm t π) s b ∧
-      (logRun (spongeAns t) (evalRoundM π readHQ readKQ readK'Q s b)).2.map toSpongeRead =
-        roundReads π t.1 t.2.1 t.2.2 s b := by
-  simp only [evalRoundM, readHQ, readKQ, readK'Q, logRun_bind, logRun_query, logRun_pure]
-  exact ⟨rfl, rfl⟩
-
-theorem logRun_foldlM (m : List X) (s : X × Z) (L : List (SpongeRead X Z)) :
-    (logRun (spongeAns t) (m.foldlM (evalRoundM π readHQ readKQ readK'Q) s)).1 =
-        (m.foldl (logStep π t.1 t.2.1 t.2.2) (s, L)).1 ∧
-      L ++ (logRun (spongeAns t) (m.foldlM (evalRoundM π readHQ readKQ readK'Q) s)).2.map
-        toSpongeRead = (m.foldl (logStep π t.1 t.2.1 t.2.2) (s, L)).2 := by
-  induction m generalizing s L with
-  | nil => simp [logRun_pure]
-  | cons b m ih =>
-    obtain ⟨e₁, e₂⟩ := logRun_evalRoundM π t s b
-    obtain ⟨i₁, i₂⟩ := ih (absorbStep (spongePerm t π) s b) (L ++ roundReads π t.1 t.2.1 t.2.2 s b)
-    have hstep : logStep π t.1 t.2.1 t.2.2 (s, L) b =
-        (absorbStep (spongePerm t π) s b, L ++ roundReads π t.1 t.2.1 t.2.2 s b) := rfl
-    rw [List.foldlM_cons, logRun_bind, List.foldl_cons, hstep, e₁]
-    refine ⟨i₁, ?_⟩
-    rw [List.map_append, e₂, ← i₂, List.append_assoc]
-
-/-- Answered by `t`, the sponge's evaluation through reads returns the hash under
-`φ = spongePerm t π` and logs `spongeReads`. -/
-theorem logRun_spongeEvalM (m : List X) :
-    (logRun (spongeAns t) (spongeEvalM π readHQ readKQ readK'Q m)).1 =
-        spongeHash (spongePerm t π) m ∧
-      (logRun (spongeAns t) (spongeEvalM π readHQ readKQ readK'Q m)).2.map toSpongeRead =
-        spongeReads π t.1 t.2.1 t.2.2 m := by
-  obtain ⟨h₁, h₂⟩ := logRun_foldlM π t m (0, 0) []
-  rw [spongeEvalM, logRun_map]
-  refine ⟨?_, ?_⟩
-  · rw [h₁, fst_foldl_logStep]
-    rfl
-  · exact (List.nil_append _).symm.trans h₂
-
-theorem logRun_pairReads (mm : List X × List X) :
-    (logRun (spongeAns t) (pairReads π mm)).1 =
-        (spongeHash (spongePerm t π) mm.1, spongeHash (spongePerm t π) mm.2) ∧
-      (logRun (spongeAns t) (pairReads π mm)).2.map toSpongeRead =
-        spongeReads π t.1 t.2.1 t.2.2 mm.1 ++ spongeReads π t.1 t.2.1 t.2.2 mm.2 := by
-  obtain ⟨a₁, a₂⟩ := logRun_spongeEvalM π t mm.1
-  obtain ⟨b₁, b₂⟩ := logRun_spongeEvalM π t mm.2
-  refine ⟨?_, ?_⟩ <;> simp [pairReads, logRun_bind, logRun_map, a₁, b₁, ← a₂, ← b₂]
-
-omit [AddCommGroup X] [AddCommGroup Z] in
-/-- The databases holding every read of a log give functions consistent with it. -/
-theorem fill_consistent [Zero X] [Zero Z] {D : Dbs X Z} {log : QueryLog (spongeOSpec X Z)}
-    (hD : ∀ e ∈ log.map toSpongeRead, e.HeldBy D) : ∀ e ∈ log, spongeAns D.fill e.1 = e.2 := by
-  rintro ⟨q, a⟩ he
-  have := hD _ (List.mem_map.mpr ⟨_, he, rfl⟩)
-  cases q with
-  | h z => exact Dbs.fill_h this
-  | k x => exact Dbs.fill_k this
-  | k' x => exact Dbs.fill_k' this
 
 variable {Y : Type} {out : X → Y}
 
-/-- A transcript of the reads of two distinct nonempty messages with equal outputs, all of whose
-reads the databases hold, is a collision in the databases. -/
-theorem collisionBad_of_isTranscript {mm : List X × List X} (hm : mm.1 ≠ []) (hm' : mm.2 ≠ [])
-    (hne : mm.1 ≠ mm.2) {r : (X × X) × QueryLog (spongeOSpec X Z)}
-    (hr : IsTranscript (pairReads π mm) r) (hout : out r.1.1 = out r.1.2) {D : Dbs X Z}
-    (hD : ∀ e ∈ r.2.map toSpongeRead, e.HeldBy D) : D ∈ CollisionBad π out := by
-  have hrun := eq_logRun_of_isTranscript (spongeAns D.fill) hr (fill_consistent hD)
-  obtain ⟨h₁, h₂⟩ := logRun_pairReads π D.fill mm
-  rw [← hrun] at h₁ h₂
-  rw [h₂] at hD
-  rw [h₁] at hout
-  exact collision_of_heldBy π D.fill.1 D.fill.2.1 D.fill.2.2 hm hm' hne
-    (fun e he ↦ hD e (List.mem_append_left _ he)) (fun e he ↦ hD e (List.mem_append_right _ he))
-    hout
-
-/-- A transcript of the reads of a nonempty message with output `y0`, all of whose reads the
-databases hold, is a path to `y0` in the databases. -/
-theorem preimageBad_of_isTranscript {m : List X} (hm : m ≠ []) {y0 : Y}
-    {r : X × QueryLog (spongeOSpec X Z)}
-    (hr : IsTranscript (spongeEvalM π readHQ readKQ readK'Q m) r) (hout : out r.1 = y0)
-    {D : Dbs X Z} (hD : ∀ e ∈ r.2.map toSpongeRead, e.HeldBy D) : D ∈ PreimageBad π out y0 := by
-  have hrun := eq_logRun_of_isTranscript (spongeAns D.fill) hr (fill_consistent hD)
-  obtain ⟨h₁, h₂⟩ := logRun_spongeEvalM π D.fill m
-  rw [← hrun] at h₁ h₂
-  rw [h₂] at hD
-  rw [h₁] at hout
-  exact reachesOutput_of_heldBy π D.fill.1 D.fill.2.1 D.fill.2.2 hm hD hout
 
 end reads
 
@@ -566,52 +483,6 @@ theorem spongeEvalDistMap_apply_le_one {L : LocalSig} {W : QReg → Type*} {A : 
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one,
           ENNReal.inv_mul_cancel (by simp [Fintype.card_ne_zero]) (ENNReal.natCast_ne_top _)]
 
-/-- **The bound for one permutation.** A program `y` over the three random functions, within the
-budget `b` on each port, followed by classical reads `oa` making at most `lr` reads of each port:
-an observation `P t p` that is the event `E` of the leaf, the reads' result and log, when the
-reads are answered by `t`, has probability at most `6 T² ε + 2 (lr / |X| + 2 lr / |Z|)`, where
-`T ≥ 3 (b + lr)`, if `E` with every read held by the databases puts them in `S`, an upward-closed
-set without the empty databases into which fresh cells enter with probability at most `ε`. -/
-theorem spongeEvalDistMap_le_of_reads {W : QReg → Type} {A : QReg} {β : Type}
-    (y : QuantumComp LocalSig.instruments.{0} (spongeSpec X Z) W A) {b : ℕ}
-    (hy : y.IsQueryBound fun _ ↦ b) (oa : (Σ u, W u) → OracleComp (spongeOSpec X Z) β) {lr : ℕ}
-    (hoa : ∀ p i, IsQueryBoundP (oa p) (fun q ↦ q.port = i) lr) (ρ : SubState A)
-    (P : (Z → X) × (X → Z) × (X → Z) → (Σ u, W u) → Bool)
-    (E : (Σ u, W u × β × QueryLog (spongeOSpec X Z)) → Prop)
-    (hPE : ∀ t p, P t p = true ↔ E ⟨p.1, p.2, logRun (spongeAns t) (oa p)⟩)
-    (S : Set (Dbs X Z)) [DecidablePred (· ∈ S)] (hup : UpClosed S) (hempty : emptyDbs ∉ S)
-    (hES : ∀ q (D : Dbs X Z), E q → (∀ e ∈ q.2.2.2.map toSpongeRead, e.HeldBy D) → D ∈ S)
-    {T : ℕ} (hT : 3 * (b + lr) ≤ T) {ε : ℝ≥0∞} (hε : FreshBound S T ε) :
-    spongeEvalDistMap .instruments y ρ P {true} ≤
-      6 * (T : ℝ≥0∞) ^ 2 * ε +
-        ENNReal.ofReal (2 * (lr / Fintype.card X + (lr + lr) / Fintype.card Z)) := by
-  classical
-  have hP : spongeEvalDistMap .instruments y ρ P =
-      spongeEvalDistMap .instruments (withReads y (spongeReadImpl X Z) oa) ρ
-        (fun _ q ↦ decide (E q)) := by
-    rw [spongeEvalDistMap_withReads]
-    congr 1
-    funext t p
-    rw [Bool.eq_iff_iff, hPE, decide_eq_true_iff]
-  have hcard : Fintype.card SpongePort = 3 := rfl
-  have htot : (withReads y (spongeReadImpl X Z) oa).IsTotalQueryBound T := by
-    refine (QuantumComp.isTotalQueryBound_of_isQueryBound
-      (isQueryBound_withReads_spongeReadImpl hy oa (fun _ ↦ lr) hoa)).mono ?_
-    calc ∑ i : SpongePort, ((fun _ ↦ b) + (fun _ ↦ lr) : SpongePort → ℕ) i =
-        ∑ _i : SpongePort, (b + lr) := rfl
-      _ = 3 * (b + lr) := by rw [Finset.sum_const, Finset.card_univ, hcard, smul_eq_mul]
-      _ ≤ T := hT
-  rw [hP]
-  refine (spongeEvalDistMap_withReads_le_heldBy y oa (fun p ↦ hoa p .h) (fun p ↦ hoa p .k)
-    (fun p ↦ hoa p .k') ρ E).trans ?_
-  gcongr
-  calc _ ≤ jointLaw (spongeCompressedRuntime X Z) .instruments
-        (withReads y (spongeReadImpl X Z) oa) ρ (fun _ D ↦ decide (D.toDbs ∈ S)) {true} :=
-        jointLaw_true_mono _ _ _ _ fun q D h ↦ by
-          simp only [decide_eq_true_eq] at h ⊢
-          exact hES q _ h.1 h.2
-    _ = _ := jointLaw_dbs_eq_eventWeight S _ _ ρ
-    _ ≤ _ := eventWeight_spongeCompressedRuntime_le S hup hempty hε _ _ htot ρ
 
 end fixedPerm
 
@@ -643,158 +514,6 @@ theorem permBadFrac_le {s : ℕ} (hs : 2 * s < Fintype.card X * Fintype.card Z) 
     ← ENNReal.ofReal_div_of_pos (by exact_mod_cast Fintype.card_pos)]
   exact ENNReal.ofReal_le_ofReal (prob_not_permGood_le hs)
 
-/-- The collision bound for one permutation `π` with `PermGood π G`. -/
-theorem collision_simulate_le [DecidableEq Y] {L : LocalSig.{u, 0}} {W : QReg → Type}
-    {A : QReg} (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msgs : (Σ u, W u) → List X × List X) {l : ℕ}
-    (hm : ∀ p, (msgs p).1 ≠ [] ∧ (msgs p).2 ≠ [])
-    (hl : ∀ p, (msgs p).1.length ≤ l ∧ (msgs p).2.length ≤ l) (out : X → Y) {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) {π : Equiv.Perm (X × Z)} {G : ℕ}
-    (hπ : PermGood π G) :
-    spongeEvalDistMap .instruments (simulate I π x) ρ (fun t p ↦ decide ((msgs p).1 ≠ (msgs p).2 ∧
-        out (spongeHash (spongePerm t π) (msgs p).1) =
-          out (spongeHash (spongePerm t π) (msgs p).2))) {true} ≤
-      6 * ((6 * q + 6 * l : ℕ) : ℝ≥0∞) ^ 2 *
-          collisionRateBound (X := X) (Z := Z) (6 * q + 6 * l) G F +
-        ENNReal.ofReal (2 * (2 * l / Fintype.card X + 4 * l / Fintype.card Z)) := by
-  classical
-  have herr : (2 * (((2 * l : ℕ) : ℝ) / Fintype.card X +
-      (((2 * l : ℕ) : ℝ) + ((2 * l : ℕ) : ℝ)) / Fintype.card Z)) =
-      2 * (2 * l / Fintype.card X + 4 * l / Fintype.card Z) := by
-    push_cast
-    ring
-  have h := spongeEvalDistMap_le_of_reads (simulate I π x) (isQueryBound_simulate I π hx)
-    (fun p ↦ pairReads π (msgs p)) (lr := 2 * l)
-    (fun p i ↦ (isQueryBoundP_pairReads π (msgs p) i).mono (by have := hl p; omega)) ρ
-    (fun t p ↦ decide ((msgs p).1 ≠ (msgs p).2 ∧
-      out (spongeHash (spongePerm t π) (msgs p).1) = out (spongeHash (spongePerm t π) (msgs p).2)))
-    (fun r ↦ IsTranscript (pairReads π (msgs ⟨r.1, r.2.1⟩)) r.2.2 ∧
-      (msgs ⟨r.1, r.2.1⟩).1 ≠ (msgs ⟨r.1, r.2.1⟩).2 ∧ out r.2.2.1.1 = out r.2.2.1.2)
-    (fun t ⟨u, w⟩ ↦ by
-      obtain ⟨h₁, -⟩ := logRun_pairReads π t (msgs ⟨u, w⟩)
-      rw [decide_eq_true_iff]
-      exact ⟨fun h ↦ ⟨isTranscript_logRun _ _, h.1, by rw [h₁]; exact h.2⟩,
-        fun h ↦ ⟨h.2.1, by rw [h₁] at h; exact h.2.2⟩⟩)
-    (CollisionBad π out) upClosed_collisionBad not_mem_collisionBad_emptyDbs
-    (fun ⟨u, w, r⟩ D hE hD ↦ collisionBad_of_isTranscript π (hm _).1 (hm _).2 hE.2.1 hE.1 hE.2.2 hD)
-    (le_of_eq (by ring)) (freshBound_collisionBad hπ hF (6 * q + 6 * l))
-  rwa [herr] at h
-
-/-- The preimage bound for one permutation `π` with `PermGood π G`. -/
-theorem preimage_simulate_le {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msg : (Σ u, W u) → List X) {l : ℕ}
-    (hm : ∀ p, msg p ≠ []) (hl : ∀ p, (msg p).length ≤ l) (out : X → Y) [DecidableEq Y] {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (y0 : Y)
-    {π : Equiv.Perm (X × Z)} {G : ℕ} (hπ : PermGood π G) :
-    spongeEvalDistMap .instruments (simulate I π x) ρ
-        (fun t p ↦ decide (out (spongeHash (spongePerm t π) (msg p)) = y0)) {true} ≤
-      6 * ((6 * q + 3 * l : ℕ) : ℝ≥0∞) ^ 2 *
-          preimageRateBound (X := X) (Z := Z) (6 * q + 3 * l) G F +
-        ENNReal.ofReal (2 * (l / Fintype.card X + 2 * l / Fintype.card Z)) := by
-  classical
-  have herr : (2 * ((l : ℝ) / Fintype.card X + ((l : ℝ) + (l : ℝ)) / Fintype.card Z)) =
-      2 * (l / Fintype.card X + 2 * l / Fintype.card Z) := by
-    ring
-  have h := spongeEvalDistMap_le_of_reads (simulate I π x) (isQueryBound_simulate I π hx)
-    (fun p ↦ spongeEvalM π readHQ readKQ readK'Q (msg p)) (lr := l)
-    (fun p i ↦ (isQueryBoundP_spongeEvalM π (msg p) i).mono (hl p)) ρ
-    (fun t p ↦ decide (out (spongeHash (spongePerm t π) (msg p)) = y0))
-    (fun r ↦ IsTranscript (spongeEvalM π readHQ readKQ readK'Q (msg ⟨r.1, r.2.1⟩)) r.2.2 ∧
-      out r.2.2.1 = y0)
-    (fun t ⟨u, w⟩ ↦ by
-      obtain ⟨h₁, -⟩ := logRun_spongeEvalM π t (msg ⟨u, w⟩)
-      rw [decide_eq_true_iff]
-      exact ⟨fun h ↦ ⟨isTranscript_logRun _ _, by rw [h₁]; exact h⟩,
-        fun h ↦ by rw [h₁] at h; exact h.2⟩)
-    (PreimageBad π out y0) (upClosed_preimageBad y0) (not_mem_preimageBad_emptyDbs y0)
-    (fun ⟨u, w, r⟩ D hE hD ↦ preimageBad_of_isTranscript π (hm _) hE.1 hE.2 hD)
-    (le_of_eq (by ring)) (freshBound_preimageBad hπ (fun y ↦ by convert hF y) y0 (6 * q + 3 * l))
-  rwa [herr] at h
-
-/-- **Collision resistance of the sponge in the QRPM**, for any goodness bound `G`. A program
-making at most `q` calls of `φ` and `φ⁻¹`, naming at its leaf `p` two nonempty messages of at most
-`l` blocks, outputs a collision of `out ∘ spongeHash φ` with probability at most
-`permBadFrac G + 6 T² ε + 2 (2 l / |X| + 4 l / |Z|)`, with `T = 6 q + 6 l` and
-`ε = collisionRateBound T G F`, where `F` bounds the fibers of `out`. -/
-theorem qrpm_sponge_collision_le_permBadFrac [DecidableEq Y] {L : LocalSig.{u, 0}}
-    {W : QReg → Type} {A : QReg} (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A)
-    {q : ℕ} (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msgs : (Σ u, W u) → List X × List X)
-    {l : ℕ} (hm : ∀ p, (msgs p).1 ≠ [] ∧ (msgs p).2 ≠ [])
-    (hl : ∀ p, (msgs p).1.length ≤ l ∧ (msgs p).2.length ≤ l) (out : X → Y) {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (G : ℕ) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide ((msgs p).1 ≠ (msgs p).2 ∧
-        out (spongeHash φ (msgs p).1) = out (spongeHash φ (msgs p).2))) {true} ≤
-      permBadFrac X Z G +
-        (6 * ((6 * q + 6 * l : ℕ) : ℝ≥0∞) ^ 2 *
-            collisionRateBound (X := X) (Z := Z) (6 * q + 6 * l) G F +
-          ENNReal.ofReal (2 * (2 * l / Fintype.card X + 4 * l / Fintype.card Z))) := by
-  rw [qrpmEvalDistMap_eq_simulate, smul_apply, smul_eq_mul, FunLike.coe_sum,
-    Finset.sum_apply]
-  exact average_le _ (fun π ↦ spongeEvalDistMap_apply_le_one _ _ _ _ _)
-    fun π hπ ↦ collision_simulate_le I x hx ρ msgs hm hl out hF hπ
-
-/-- **Collision resistance of the sponge in the QRPM** (Corollary 6.13). A program making at most
-`q` calls of `φ` and `φ⁻¹`, naming at its leaf `p` two nonempty messages of at most `l` blocks,
-outputs a collision of `out ∘ spongeHash φ` with probability at most
-`permBadBound s + 6 T² ε + 2 (2 l / |X| + 4 l / |Z|)`, with `T = 6 q + 6 l` and
-`ε = collisionRateBound T (3 s) F`, for any `s` with `2 s < |X| |Z|`, where `F` bounds the fibers
-of `out`. -/
-theorem qrpm_sponge_collision_le [DecidableEq Y] {L : LocalSig.{u, 0}} {W : QReg → Type}
-    {A : QReg} (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msgs : (Σ u, W u) → List X × List X) {l : ℕ}
-    (hm : ∀ p, (msgs p).1 ≠ [] ∧ (msgs p).2 ≠ [])
-    (hl : ∀ p, (msgs p).1.length ≤ l ∧ (msgs p).2.length ≤ l) (out : X → Y) {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) {s : ℕ}
-    (hs : 2 * s < Fintype.card X * Fintype.card Z) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide ((msgs p).1 ≠ (msgs p).2 ∧
-        out (spongeHash φ (msgs p).1) = out (spongeHash φ (msgs p).2))) {true} ≤
-      ENNReal.ofReal (permBadBound X Z s) +
-        (6 * ((6 * q + 6 * l : ℕ) : ℝ≥0∞) ^ 2 *
-            collisionRateBound (X := X) (Z := Z) (6 * q + 6 * l) (3 * s) F +
-          ENNReal.ofReal (2 * (2 * l / Fintype.card X + 4 * l / Fintype.card Z))) :=
-  (qrpm_sponge_collision_le_permBadFrac I x hx ρ msgs hm hl out hF (3 * s)).trans
-    (add_le_add_left (permBadFrac_le hs) _)
-
-/-- **Preimage resistance of the sponge in the QRPM**, for any goodness bound `G`. A program
-making at most `q` calls of `φ` and `φ⁻¹`, naming at its leaf `p` a nonempty message of at most
-`l` blocks, outputs a preimage of `y0` under `out ∘ spongeHash φ` with probability at most
-`permBadFrac G + 6 T² ε + 2 (l / |X| + 2 l / |Z|)`, with `T = 6 q + 3 l` and
-`ε = preimageRateBound T G F`, where `F` bounds the fibers of `out`. -/
-theorem qrpm_sponge_preimage_le_permBadFrac {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msg : (Σ u, W u) → List X) {l : ℕ}
-    (hm : ∀ p, msg p ≠ []) (hl : ∀ p, (msg p).length ≤ l) (out : X → Y) [DecidableEq Y] {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (y0 : Y) (G : ℕ) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide (out (spongeHash φ (msg p)) = y0)) {true} ≤
-      permBadFrac X Z G +
-        (6 * ((6 * q + 3 * l : ℕ) : ℝ≥0∞) ^ 2 *
-            preimageRateBound (X := X) (Z := Z) (6 * q + 3 * l) G F +
-          ENNReal.ofReal (2 * (l / Fintype.card X + 2 * l / Fintype.card Z))) := by
-  rw [qrpmEvalDistMap_eq_simulate, smul_apply, smul_eq_mul, FunLike.coe_sum,
-    Finset.sum_apply]
-  exact average_le _ (fun π ↦ spongeEvalDistMap_apply_le_one _ _ _ _ _)
-    fun π hπ ↦ preimage_simulate_le I x hx ρ msg hm hl out hF y0 hπ
-
-/-- **Preimage resistance of the sponge in the QRPM** (Corollary 6.14). A program making at most
-`q` calls of `φ` and `φ⁻¹`, naming at its leaf `p` a nonempty message of at most `l` blocks,
-outputs a preimage of `y0` under `out ∘ spongeHash φ` with probability at most
-`permBadBound s + 6 T² ε + 2 (l / |X| + 2 l / |Z|)`, with `T = 6 q + 3 l` and
-`ε = preimageRateBound T (3 s) F`, for any `s` with `2 s < |X| |Z|`, where `F` bounds the fibers
-of `out`. -/
-theorem qrpm_sponge_preimage_le {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (X × Z)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msg : (Σ u, W u) → List X) {l : ℕ}
-    (hm : ∀ p, msg p ≠ []) (hl : ∀ p, (msg p).length ≤ l) (out : X → Y) [DecidableEq Y] {F : ℕ}
-    (hF : ∀ y, (Finset.univ.filter fun x ↦ out x = y).card ≤ F) (y0 : Y) {s : ℕ}
-    (hs : 2 * s < Fintype.card X * Fintype.card Z) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide (out (spongeHash φ (msg p)) = y0)) {true} ≤
-      ENNReal.ofReal (permBadBound X Z s) +
-        (6 * ((6 * q + 3 * l : ℕ) : ℝ≥0∞) ^ 2 *
-            preimageRateBound (X := X) (Z := Z) (6 * q + 3 * l) (3 * s) F +
-          ENNReal.ofReal (2 * (l / Fintype.card X + 2 * l / Fintype.card Z))) :=
-  (qrpm_sponge_preimage_le_permBadFrac I x hx ρ msg hm hl out hF y0 (3 * s)).trans
-    (add_le_add_left (permBadFrac_le hs) _)
 
 end main
 
@@ -809,43 +528,6 @@ theorem keccak256_permBadFrac_le :
     ← ENNReal.ofReal_div_of_pos (by exact_mod_cast Fintype.card_pos)]
   exact ENNReal.ofReal_le_ofReal keccak256_prob_not_permGood
 
-/-- **Keccak-256 collisions in the QRPM.** A program making at most `q` calls of the
-permutation and its inverse, naming at its leaf two nonempty messages of at most `l` blocks, with
-`6 q + 6 l ≤ 2^63`, outputs a collision of Keccak-256 with probability at most
-`2^-777 + 2^-64 + 2 (2 l / 2^1088 + 4 l / 2^512)`. -/
-theorem keccak256_qrpm_collision_le {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (KeccakRate × KeccakCapacity)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A)
-    (msgs : (Σ u, W u) → List KeccakRate × List KeccakRate) {l : ℕ}
-    (hm : ∀ p, (msgs p).1 ≠ [] ∧ (msgs p).2 ≠ [])
-    (hl : ∀ p, (msgs p).1.length ≤ l ∧ (msgs p).2.length ≤ l) (hT : 6 * q + 6 * l ≤ 2 ^ 63) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide ((msgs p).1 ≠ (msgs p).2 ∧
-        keccakOut (spongeHash φ (msgs p).1) = keccakOut (spongeHash φ (msgs p).2))) {true} ≤
-      ENNReal.ofReal (1 / 2 ^ 777) +
-        ((2 ^ 64)⁻¹ + ENNReal.ofReal (2 * (2 * l / 2 ^ 1088 + 4 * l / 2 ^ 512))) := by
-  have h := qrpm_sponge_collision_le_permBadFrac I x hx ρ msgs hm hl keccakOut
-    (fun y ↦ (card_keccakOut_fiber y).le) 18
-  rw [card_keccakRate, card_keccakCapacity, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at h
-  refine h.trans (add_le_add keccak256_permBadFrac_le (add_le_add ?_ le_rfl))
-  exact keccak_collision_weight_le_two_pow_63 card_keccakRate card_keccakCapacity hT
-
-/-- **Keccak-256 preimages in the QRPM.** A program making at most `q` calls of the permutation
-and its inverse, naming at its leaf a nonempty message of at most `l` blocks, with
-`6 q + 3 l ≤ 2^64`, outputs a preimage of `y0` under Keccak-256 with probability at most
-`2^-777 + 2^-125 + 2 (l / 2^1088 + 2 l / 2^512)`. -/
-theorem keccak256_qrpm_preimage_le {L : LocalSig.{u, 0}} {W : QReg → Type} {A : QReg}
-    (I : L.Interp) (x : QuantumComp L (qrpmSpec (KeccakRate × KeccakCapacity)) W A) {q : ℕ}
-    (hx : x.IsTotalQueryBound q) (ρ : SubState A) (msg : (Σ u, W u) → List KeccakRate) {l : ℕ}
-    (hm : ∀ p, msg p ≠ []) (hl : ∀ p, (msg p).length ≤ l) (y0 : Fin 256 → ZMod 2)
-    (hT : 6 * q + 3 * l ≤ 2 ^ 64) :
-    qrpmEvalDistMap I x ρ (fun φ p ↦ decide (keccakOut (spongeHash φ (msg p)) = y0)) {true} ≤
-      ENNReal.ofReal (1 / 2 ^ 777) +
-        ((2 ^ 125)⁻¹ + ENNReal.ofReal (2 * (l / 2 ^ 1088 + 2 * l / 2 ^ 512))) := by
-  have h := qrpm_sponge_preimage_le_permBadFrac I x hx ρ msg hm hl keccakOut
-    (fun y ↦ (card_keccakOut_fiber y).le) y0 18
-  rw [card_keccakRate, card_keccakCapacity, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat] at h
-  refine h.trans (add_le_add keccak256_permBadFrac_le (add_le_add ?_ le_rfl))
-  exact keccak_preimage_weight_le_two_pow_64 card_keccakRate card_keccakCapacity hT
 
 end Keccak
 

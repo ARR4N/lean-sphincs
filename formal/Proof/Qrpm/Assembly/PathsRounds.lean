@@ -1,6 +1,5 @@
 module
 
-public import Proof.Quantum.Stopped.Canonical
 public import Proof.Qrpm.Assembly.PathsTable
 public import Proof.Qrpm.Assembly.PathsBlocks
 
@@ -166,10 +165,6 @@ theorem agrees_lab (s : Position) (hs : M.ovr s = none) :
     hs]
   rfl
 
-theorem canonical_tab (hM : ∀ s, M.ovr s = none) :
-    (Stopped.Canonical.table M.P M.ots M.fts).tab (spongeKeccak (spongePerm (h, k, k') π)) =
-      lab M ((table M π k k').tab h) :=
-  Stopped.RankedTable.tab_eq_of_agrees _ fun s ↦ agrees_lab M π k k' h s (hM s)
 
 /-- The public permutation of the decomposition, on the Keccak state. -/
 def sigmaOf (φ : Equiv.Perm (X × Z)) : Equiv.Perm Model.KeccakState :=
@@ -183,12 +178,6 @@ theorem keccakOf_sigmaOf (φ : Equiv.Perm (X × Z)) (x : HashInput) :
   rw [keccakOf_eq_hashBits, hashBits_eq_spongeHash, spongeView_sigmaOf]
   rfl
 
-theorem canonical_tab_keccak (hM : ∀ s, M.ovr s = none) :
-    (Stopped.Canonical.table M.P M.ots M.fts).tab
-        (fun x ↦ Spec.keccakOf (sigmaOf (spongePerm (h, k, k') π)) x) =
-      lab M ((table M π k k').tab h) := by
-  simp only [keccakOf_sigmaOf]
-  exact canonical_tab M π k k' h hM
 
 /-! ## Reparametrization -/
 
@@ -200,11 +189,6 @@ theorem labels_fillV {y : Round → X} (hy : (table M π k k').Inj y) (s : Posit
   have e := agrees_lab M π k k' ((table M π k k').fillV y h) s hs
   rwa [MaskTable.tab_fillV hy] at e
 
-theorem canonical_fillV {y : Round → X} (hy : (table M π k k').Inj y) (hM : ∀ s, M.ovr s = none) :
-    (Stopped.Canonical.table M.P M.ots M.fts).tab
-        (fun x ↦ Spec.keccakOf (sigmaOf (spongePerm ((table M π k k').fillV y h, k, k') π)) x) =
-      lab M y := by
-  rw [canonical_tab_keccak M π k k' _ hM, MaskTable.tab_fillV hy]
 
 /-- The mask's bad mass: some two rounds' `h` cells meet, for uniform coordinates `y`. -/
 noncomputable def maskBad : ℝ≥0∞ :=

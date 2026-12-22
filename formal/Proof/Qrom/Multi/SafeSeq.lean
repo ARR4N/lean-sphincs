@@ -1,6 +1,5 @@
 module
 
-public import Proof.Qrom.Multi.SafeLift
 public import Proof.Quantum.Multi.Lift
 public import Proof.Quantum.StaticWave.SupportRules
 
@@ -54,17 +53,6 @@ end yields
 variable {X Z : Type} [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
   {S : Type} [DecidableEq S] {M : Type} {A B C : QReg} {α β : Type}
 
-theorem Yields.liftR {n : ℕ} (u : Fin n) {P : α → Prop}
-    {x : QComp (recHwSpec X Z S M) A B α} (h : Yields P x) : Yields P (Multi.liftR u x) := by
-  induction x using IFreeM.inductionOn with
-  | pure _ _ => exact h
-  | liftBind _ c k ih =>
-    rcases c with o | ⟨((i | c) | c) | T, E, ℓ⟩
-    · exact fun b ↦ ih _ (h _)
-    · exact fun b ↦ ih _ (h _)
-    · cases c <;> exact fun b ↦ ih _ (h _)
-    · exact fun b ↦ ih _ (h _)
-    · exact fun b ↦ ih _ (h _)
 
 variable {I Q R : Book X Z S → Prop} {d : Book X Z S}
 

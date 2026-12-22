@@ -1,6 +1,6 @@
 module
 
-public import Proof.Qrpm.Assembly.Masked
+public import Proof.Qrpm.Assembly.LoadKeccak
 public import Proof.Qrpm.Assembly.PathsBad
 
 @[expose] public section

@@ -1,6 +1,5 @@
 module
 
-public import Proof.Quantum.StaticWave.SuccessGraph
 public import Proof.Quantum.StaticWave.Classified
 public import Proof.Quantum.StaticWave.WotsTables
 public import Proof.Quantum.Truncation.Agreement

@@ -1,7 +1,7 @@
 module
 
 public import Proof.Qrpm.Assembly.BookGuarded
-public import Proof.Qrpm.Assembly.BookCross
+public import Proof.Qrpm.Assembly.LiveStep
 
 @[expose] public section
 
@@ -82,14 +82,5 @@ theorem fresh_ruleWith (hB : Laws (M := M) π p P T y t B) (hprice : Base.Domina
     (window_of_guardedWith π p P T y f t us m₀ B price v C room hmiss hab
       (guardedWith π p P T y f t us m₀ B price v C room hB hprice hcross ha))
 
-theorem guarded : GuardedRule π p P T y f t us m₀ :=
-  letI := p.params
-  guardedWith π p P T y f t us m₀ _ _ _ _ _ (laws_bad π p P T y f t) price_mono
-    (fun hp _ m w j tr d hoff ↦ crossings π p P T y f t hp I₀ (us m) m w j tr d hoff)
-    (crossing_small witness_small)
-
-theorem fresh_rule : FreshRule π p P T y f t us m₀ :=
-  fresh_of_window π p P T y f t us m₀
-    (window_of_guarded π p P T y f t us m₀ (guarded π p P T y f t us m₀))
 
 end leanSphincs.QuantumGame.Qrpm.Book

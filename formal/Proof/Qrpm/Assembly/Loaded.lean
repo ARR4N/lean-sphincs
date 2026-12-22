@@ -2,7 +2,8 @@ module
 
 public import Proof.Qrpm.Assembly.PathsRounds
 public import Proof.Qrpm.Assembly.Window
-public import Proof.Quantum.StaticWave.Composition
+public import Proof.Qrpm.Exposure
+public import Proof.Quantum.StaticWave.Classified
 
 @[expose] public section
 
@@ -31,18 +32,6 @@ noncomputable def mass (p : Profile) (a : Adversary Ports) (θ : Sample) : ℝ�
   avg fun R : Bases ↦ classifiedMass p θ.1.1 θ.1.2 R (unitaryOracle (rpmAction (perm θ))) a
     (publicH (perm θ))
 
-theorem events_eq (p : Profile) (a : Adversary Ports) : qrpmEvents p a = avg (mass p a) := by
-  let _ := p.params
-  unfold qrpmEvents
-  rw [avg_prod (mass p a), avg_prod (T := Word) (S := Table)]
-  refine avg_congr fun P ↦ avg_congr fun T ↦ ?_
-  let f := fun σ : Permutation ↦ avg fun R : Bases ↦
-    classifiedMass p P T R (unitaryOracle (rpmAction σ)) a (publicH σ)
-  exact calc
-    avg f = avg (fun φ : Equiv.Perm (X × Z) ↦ f (Paths.sigmaOf φ)) :=
-      (avg_equiv keccakStateEquiv.permCongr.symm f).symm
-    _ = _ := (Paths.avg_fst_perm (fun φ ↦ f (Paths.sigmaOf φ))).symm.trans
-      (Paths.avg_spongePerm (fun φ ↦ f (Paths.sigmaOf φ))).symm
 
 theorem mass_le (p : Profile) (a : Adversary Ports) (θ : Sample) : mass p a θ ≤ 1 := by
   let : MeasurableSpace Output := ⊤

@@ -1,7 +1,8 @@
 module
 
 public import Proof.Quantum.Sponge.Hash
-public import Proof.Quantum.Sponge.Bound
+public import Proof.Quantum.Sponge.Outputs
+public import Proof.Quantum.Sponge.Spec
 public import Proof.Quantum.Sponge.PermTail
 
 @[expose] public section
@@ -359,37 +360,6 @@ private theorem max_div_le {a b c : ℕ} (hab : a ≤ c) (hbc : b ≤ c) :
       (c : ℝ≥0∞) / Fintype.card Z :=
   max_le (by gcongr) (by gcongr)
 
-/-- `collisionRateBound T G F ≤ max (T F / |X|) (((T + 2)³ G + 2 T + 1) / |Z|)`. -/
-theorem collisionRateBound_le [DecidableEq X] [DecidableEq Z] (T G F : ℕ) :
-    collisionRateBound (X := X) (Z := Z) T G F ≤
-      max ((T * F : ℕ) / Fintype.card X : ℝ≥0∞)
-        (((T + 2) ^ 3 * G + 2 * T + 1 : ℕ) / Fintype.card Z : ℝ≥0∞) :=
-  max_le_max le_rfl (max_div_le (rateCounts_le T G).1 (rateCounts_le T G).2)
-
-/-- `preimageRateBound T G F ≤ max (F / |X|) (((T + 2)³ G + 2 T + 1) / |Z|)`. -/
-theorem preimageRateBound_le [DecidableEq X] [DecidableEq Z] (T G F : ℕ) :
-    preimageRateBound (X := X) (Z := Z) T G F ≤
-      max ((F : ℕ) / Fintype.card X : ℝ≥0∞)
-        (((T + 2) ^ 3 * G + 2 * T + 1 : ℕ) / Fintype.card Z : ℝ≥0∞) :=
-  max_le_max le_rfl (max_div_le (rateCounts_le T G).1 (rateCounts_le T G).2)
-
-/-- The collision weight of `T` calls in closed form:
-`6 T² ε ≤ 6 T² (T F / |X| + ((T + 2)³ G + 2 T + 1) / |Z|)`. -/
-theorem six_mul_collisionRateBound_le [DecidableEq X] [DecidableEq Z] (T G F : ℕ) :
-    6 * (T : ℝ≥0∞) ^ 2 * collisionRateBound (X := X) (Z := Z) T G F ≤
-      6 * (T : ℝ≥0∞) ^ 2 * ((T * F : ℕ) / Fintype.card X +
-        ((T + 2) ^ 3 * G + 2 * T + 1 : ℕ) / Fintype.card Z) := by
-  gcongr
-  exact (collisionRateBound_le T G F).trans (max_le le_self_add le_add_self)
-
-/-- The preimage weight of `T` calls in closed form:
-`6 T² ε ≤ 6 T² (F / |X| + ((T + 2)³ G + 2 T + 1) / |Z|)`. -/
-theorem six_mul_preimageRateBound_le [DecidableEq X] [DecidableEq Z] (T G F : ℕ) :
-    6 * (T : ℝ≥0∞) ^ 2 * preimageRateBound (X := X) (Z := Z) T G F ≤
-      6 * (T : ℝ≥0∞) ^ 2 * ((F : ℕ) / Fintype.card X +
-        ((T + 2) ^ 3 * G + 2 * T + 1 : ℕ) / Fintype.card Z) := by
-  gcongr
-  exact (preimageRateBound_le T G F).trans (max_le le_self_add le_add_self)
 
 end Rates
 

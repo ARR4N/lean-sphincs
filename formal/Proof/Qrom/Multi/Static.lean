@@ -1,7 +1,8 @@
 module
 
 public import Proof.Quantum.Compat.MultiSufCma
-public import Proof.Qrom.Assembly.Verified
+public import Proof.Qrom.Simulate
+public import Proof.Quantum.StaticWave.Classified
 public import Proof.Qrom.Multi.Collision
 
 @[expose] public section
@@ -144,48 +145,6 @@ theorem point_le (T : Fin n → Table) (H : Qrom.Digests) :
   · exact (avg_le fun R ↦ winOf_le_one' _ _ _).trans
       ((one_le_sum_failFlag p hg).trans le_add_self)
 
-/-- The window failure at fixed private material, for the actual root computed from `H`. -/
-theorem avg_notGood_le (P : Word) (T : Table) :
-    avg (fun H : Qrom.Digests ↦ flag (¬Good p (Qrom.publicH H) P T)) ≤ windowLoss p := by
-  cases p
-  · let := SampleableType.ofFintype Qrom.Digests
-    rw [avg_flag_eq]
-    have hr := leanSphincs.Quantum.Windows.prob_miss_xor_rootOf (fun _ _ ↦ []) (P := P.toList)
-      (by simp [N]) (fun H ↦ Stopped.root .standard (Qrom.publicH H) P T)
-      (fun H ↦ StaticWave.length_root .standard (Qrom.publicH_length H) P T)
-    refine le_trans ?_ hr.le
-    refine prEvent_mono _ _ _ fun H hH hw ↦ hH ?_
-    exact (windowHit_congr (keccak256_windowHashes H P T)).mpr hw
-  · simp only [flag_false (not_not.mpr (good_automated _ _ _))]
-    rw [avg_const]
-    exact zero_le
-
-theorem avg_failFlag_le (P : Word) (T : Table) :
-    avg (fun H : Qrom.Digests ↦ failFlag p (Qrom.publicH H) P T) ≤
-      qromWotsLoss p + windowLoss p := by
-  simp only [failFlag]
-  rw [avg_add, add_comm]
-  exact add_le_add (qrom_avg_bad_le p P T) (avg_notGood_le p P T)
-
-theorem avg_sum_failFlag :
-    (avg fun T : Fin n → Table ↦ avg fun H : Qrom.Digests ↦
-      ∑ u, failFlag p (Qrom.publicH H) (A u) (T u)) ≤ staticLoss p n := by
-  simp only [Multi.Qrom.avg_sum_fin]
-  calc _ ≤ ∑ _u : Fin n, (qromWotsLoss p + windowLoss p) := Finset.sum_le_sum fun u _ ↦
-        (Multi.Qrom.avg_coord u
-          (fun t ↦ avg fun H : Qrom.Digests ↦ failFlag p (Qrom.publicH H) (A u) t)).trans_le
-          (avg_le fun T ↦ avg_failFlag_le p (A u) T)
-    _ = staticLoss p n := by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, staticLoss]
-
-/-- **The static cutoff of all signers**: `privateWin ≤ verifiedWin + n (W + D₀)`, the adversary
-forgetting the announced surrogates. No independence between the keys' good flags. -/
-theorem private_le_verified :
-    privateWin p A O b ≤ verifiedWin p A O (forgetₙ p b) + staticLoss p n := by
-  refine le_trans ?_ (add_le_add le_rfl (avg_sum_failFlag p A))
-  unfold privateWin verifiedWin
-  simp only [← avg_add]
-  exact avg_mono fun T ↦ avg_mono fun H ↦ point_le p A O b T H
 
 end leanSphincs.QuantumGame.Multi.Ranked
 
